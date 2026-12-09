@@ -2389,6 +2389,11 @@
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script>
+    if (typeof Peer === "undefined") {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
+    }
+  </script>
+
     /* =========================================================
        1. THE DECKS  (see GRAND_TOTAL — computed from deckCount())
        ========================================================= */
@@ -5760,7 +5765,7 @@
         hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
         const timeout = setTimeout(() => {
           if (statusEl) statusEl.innerHTML = `<span class="status-dot err"></span>Could not find room ${code}`;
-        }, 12000);
+        }, 30000);
         hostConn.on("open", () => {
           clearTimeout(timeout);
           role = "guest";
@@ -5781,6 +5786,7 @@
         });
       });
       peer.on("error", (err) => {
+        clearTimeout(timeout);
         if (statusEl) {
           statusEl.innerHTML = `<span class="status-dot err"></span>${err.type === "peer-unavailable" ? "Room not found" : "Connection error"}`;
         }
