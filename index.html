@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fff8f0">
   <title>The Hangout 🎈</title>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
   <style>
     *,
     *::before,
@@ -2242,6 +2244,48 @@
       color: #fff;
       font-weight: 800;
     }
+
+    /* Countdown timer */
+    .timer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 360px;
+      margin: 8px auto 0
+    }
+
+    .timer-bar {
+      flex: 1;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(31, 27, 36, .10);
+      overflow: hidden
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 99px;
+      background: var(--accent, var(--coral));
+      transition: width .25s linear
+    }
+
+    .timer-text {
+      font-weight: 800;
+      font-size: .85rem;
+      min-width: 2.4em;
+      text-align: right;
+      color: var(--accent, var(--coral))
+    }
+
+    .timer.low .timer-fill {
+      background: #EF4444
+    }
+
+    .timer.low .timer-text {
+      color: #EF4444
+    }
   </style>
 </head>
 
@@ -2285,6 +2329,12 @@
   <main>
     <section class="card" id="card" style="--accent:#FF7A5C">
       <div class="tag" id="tag">Ready</div>
+      <div class="timer" id="timer" hidden>
+        <div class="timer-bar">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+        <span class="timer-text" id="timerText">0s</span>
+      </div>
       <p class="q intro" id="question" aria-live="polite">Tap <b>Next Card</b> to draw your first prompt.</p>
 
       <p class="hint-text" id="hintText" hidden></p>
@@ -2314,8 +2364,8 @@
       </div>
 
       <div class="choices" id="choices" hidden>
-        <button class="btn do" id="doBtn">💪 I DO AM</button>
-        <button class="btn leave" id="leaveBtn">🙅 I LEAVE AM</button>
+        <button class="btn do" id="doBtn">😎 EASY</button>
+        <button class="btn leave" id="leaveBtn">❌ NO CHANCE</button>
       </div>
 
       <div class="choices" id="scoringChoices" hidden>
@@ -2338,15 +2388,41 @@
   <footer>
     <span id="stats">0 cards drawn</span>
     <button class="helplink" id="helpLink">How to play ❓</button>
-    <span class="keys">Space / → / Enter = next · 1 = do · 2 = leave · H = hint · A = reveal · S = skip · R =
+    <span class="keys">Space / → / Enter = next · 1 = easy · 2 = no chance · H = hint · A = reveal · S = skip · R =
       reset</span>
   </footer>
 
-  <script>
-    if (typeof Peer === "undefined") {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
-    }
-  </script>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div class="deck-sheet" id="deckSheet" aria-hidden="true">
+    <div class="deck-sheet-backdrop" id="deckSheetBackdrop"></div>
+    <div class="deck-sheet-panel" role="dialog" aria-modal="true" aria-label="Choose a game">
+      <div class="deck-sheet-grabber"></div>
+      <div class="deck-sheet-header">
+        <div class="deck-sheet-title">Choose a game</div>
+        <button class="deck-sheet-close" id="deckSheetClose" aria-label="Close">✕</button>
+      </div>
+      <div class="deck-sheet-list" id="deckSheetList" role="radiogroup"></div>
+    </div>
+  </div>
+
+  <div class="intro-overlay" id="introOverlay" hidden>
+    <div class="intro-card" id="introCard" role="dialog" aria-modal="true" aria-label="How to play">
+      <div class="intro-emoji" id="introEmoji">🎈</div>
+      <h2 id="introTitle"></h2>
+      <p id="introBody"></p>
+      <div class="intro-tip" id="introTip" hidden></div>
+      <div class="intro-dots" id="introDots"></div>
+      <div class="intro-actions">
+        <button class="btn ghost" id="introBack" hidden>← Back</button>
+        <button class="btn primary" id="introNext">Next →</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     "use strict";
@@ -2547,46 +2623,43 @@
       ],
 
       realtalk: [
-        // PERCEPTION (35)
-        "What was your first impression of the person to your left?",
-        "What do you think the person to your right thought of you when you first met?",
+        "Pick someone in the room. What was your first impression of them?",
+        "What do you think someone you just met thought of you when you first met?",
         "What is the most wrong assumption you have ever made about someone in this room?",
-        "Describe the person to your left in three words, then explain why.",
-        "What do you think the person to your right cares about most in life?",
-        "What do you think the person to your left cares about least?",
-        "What do you think is the person to your right's biggest insecurity?",
-        "What do you think the person to your left is most proud of?",
-        "What do you think the person to your right is most afraid of?",
-        "What is the person to your left's best quality?",
-        "What is the person to your right's worst quality?",
-        "What do you think the person to your left would do if money was not a factor?",
-        "What do you think the person to your right would be famous for?",
-        "What do you think the person to your left would go to jail for?",
-        "What is the person to your right's most over-used phrase?",
-        "What is the person to your left's most under-rated quality?",
-        "What do you think the person to your right secretly enjoys but pretends not to?",
-        "What do you think the person to your left secretly hates but pretends to enjoy?",
-        "What is the biggest risk you think the person to your right should take?",
-        "What is the biggest mistake you think the person to your left is about to make?",
-        "What do you think the person to your right needs to hear right now?",
-        "What do you think the person to your left needs to stop hearing?",
-        "What do you think the person to your right is running from?",
-        "What do you think the person to your left is running towards?",
-        "What do you think the person to your right misses most about their past?",
-        "What do you think the person to your left is most looking forward to?",
-        "If the person to your right could change one thing about themselves, what would it be?",
-        "If the person to your left could change one thing about their life, what would it be?",
-        "What do you think the person to your right would never forgive?",
-        "What do you think the person to your left would always forgive?",
-        "What do you think the person to your right is best at that they do not realise?",
-        "What do you think the person to your left is worst at that they do not realise?",
-        "What do you think the person to your right is pretending not to know?",
-        "What do you think the person to your left is pretending not to feel?",
-        "What is one thing about the person to your right that would surprise you if it changed?",
-
-        // CONNECTION (23)
-        "When did you first feel like the person to your left was your friend?",
-        "What is the moment you knew you could trust the person to your right?",
+        "Pick someone in the room. Describe them in three words, then explain why.",
+        "What do you think the person who spoke last cares about most in life?",
+        "What do you think the person who spoke first cares about least?",
+        "What do you think is the biggest insecurity of someone in this room?",
+        "What do you think the person sitting closest to you is most proud of?",
+        "What do you think the person farthest from you is most afraid of?",
+        "Pick someone. What is their best quality?",
+        "Pick someone. What is a flaw they might be blind to?",
+        "What do you think the most ambitious person here would do if money wasn't a factor?",
+        "Who in this room is most likely to go viral, and for what?",
+        "Who in this room is most likely to get arrested for something stupid, and what is it?",
+        "What is the most over-used phrase of the person who spoke last?",
+        "Pick someone. What is their most under-rated quality?",
+        "Pick someone. What do they secretly enjoy but pretend not to?",
+        "Pick someone. What do they secretly hate but pretend to enjoy?",
+        "Who in this room needs to take a big risk right now? What is it?",
+        "Who in this room is about to make a mistake? What is it?",
+        "What is something someone in this room needs to hear right now?",
+        "What is something someone in this room needs to stop hearing?",
+        "What do you think the person who spoke last is running from?",
+        "What do you think the person who spoke first is running towards?",
+        "What do you think someone in this room misses most about their past?",
+        "What do you think someone in this room is most looking forward to?",
+        "If the person sitting next to you could change one thing about themselves, what would it be?",
+        "If someone in this room could change one thing about their life, what would it be?",
+        "What do you think the person who spoke last would never forgive?",
+        "What do you think the person who spoke first would always forgive?",
+        "Pick someone. What are they best at that they don't realize?",
+        "Pick someone. What are they worst at that they don't realize?",
+        "Pick someone. What are they pretending not to know?",
+        "Pick someone. What are they pretending not to feel?",
+        "What is one thing about the person sitting next to you that would surprise you if it changed?",
+        "When did you first feel like someone in this room was your friend?",
+        "What is the moment you knew you could trust someone in this room?",
         "What is a moment you doubted someone in this room?",
         "What is the kindest thing someone in this room has done for you?",
         "What is the meanest thing someone in this room has done to you?",
@@ -2594,12 +2667,12 @@
         "What is the worst advice someone in this room has given you?",
         "What is something you have never thanked someone in this room for?",
         "What is something you have never apologised to someone in this room for?",
-        "What is something you want to forgive the person to your left for?",
+        "What is something you want to forgive someone in this room for?",
         "What is something you want to forgive yourself for?",
-        "What is something you want to ask the person to your right but have not?",
-        "What is something you want to tell the person to your left but have not?",
-        "What is something you want to hear from the person to your right?",
-        "What is something you want the person to your left to hear from you?",
+        "What is something you want to ask someone in this room but haven't?",
+        "What is something you want to tell someone in this room but haven't?",
+        "What is something you want to hear from someone in this room?",
+        "What is something you want someone in this room to hear from you?",
         "When have you felt most seen by someone in this room?",
         "When have you felt most unseen by someone in this room?",
         "When have you felt most loved by someone in this room?",
@@ -2608,33 +2681,31 @@
         "When have you felt most embarrassed for someone in this room?",
         "When have you felt most like yourself around this group?",
         "When have you felt most like a stranger around this group?",
-
-        // REFLECTION (42)
         "What is something you know about someone in this room that nobody else does?",
         "What is something you suspect someone in this room knows about you?",
-        "What is something you wish the person to your left knew about you?",
-        "What is something you wish you knew about the person to your right?",
+        "What is something you wish someone in this room knew about you?",
+        "What is something you wish you knew about someone in this room?",
         "What is a secret you want to share with the group?",
         "What is a secret you want someone in this room to share with you?",
         "What is a fear you have about this friendship group?",
         "What is a hope you have for this friendship group?",
-        "What is a way the person to your left has changed since you met?",
+        "What is a way someone in this room has changed since you met?",
         "What is a way you have changed since you met this group?",
         "What is a way this group has changed together?",
         "What is a way this group has changed apart?",
-        "What is the biggest lesson you have learned from the person to your right?",
-        "What is the biggest lesson you have learned about the person to your left?",
+        "What is the biggest lesson you have learned from someone in this room?",
+        "What is the biggest lesson you have learned about someone in this room?",
         "What is the biggest lesson you have learned from this group?",
         "What is the biggest lesson you have learned from yourself?",
         "What do you want to be remembered for in this group?",
-        "What do you want the person to your left to be remembered for?",
+        "What do you want someone in this room to be remembered for?",
         "What do you want this group to be remembered for?",
-        "What is one thing you want more of from the person to your right?",
-        "What is one thing you want less of from the person to your left?",
+        "What is one thing you want more of from someone in this room?",
+        "What is one thing you want less of from someone in this room?",
         "What is one thing you want more of for this group?",
         "What is one thing you want less of for this group?",
-        "What is one promise you want to make to the person to your left?",
-        "What is one promise you want the person to your right to make to you?",
+        "What is one promise you want to make to someone in this room?",
+        "What is one promise you want someone in this room to make to you?",
         "What is one thing you want to change about how this group relates?",
         "What is one thing you want to keep exactly as it is?",
         "What is one thing you want to try with this group?",
@@ -3616,67 +3687,67 @@
     };
 
     /* =========================================================
-       2. DECK REGISTRY
+       2. DECK REGISTRY  — matches the deck table
        ========================================================= */
 
     const RAW_SOURCES = {
-      naija: ["naija"],
-      friends: ["friends"],
+      banter: ["naija", "friends"],
       realtalk: ["realtalk"],
       doam: ["doam"],
-      charades: ["charades"],
+      charades: ["charades", "biblec"],
       songassoc: ["songassoc"],
       trivia: ["bibleq"],
-      biblec: ["biblec"],
       nhie: ["nhie"],
       confessions: ["confessions"],
       hottakes: ["hottakes"],
-      whatdoyoudo: ["whatdoyoudo"],
-      wouldyourather: ["wouldyourather"],
-      whoinroom: ["whoinroom"]
+      wouldyourather: ["wouldyourather"]
     };
-
+    // ── The 9 real decks in the table ─────────────────────────
     const DECKS = {
-      banter: { label: "Banter", emoji: "🍿", color: "#8B5CF6" },
-      realtalk: { label: "Heart to Heart", emoji: "💗", color: "#EC4899" },
-      doam: { label: "Leave It or Drop It", emoji: "🔥", color: "#EF4444" },
-      charades: { label: "Charades", emoji: "🎭", color: "#14B8A6" },
-      trivia: { label: "Bible Trivia & Riddles", emoji: "✝️", color: "#D97706" },
-      hottakes: { label: "Hot Takes & Dilemmas", emoji: "🔥", color: "#F97316" },
-      // CHANGED: Combined scoring and mature flags
-      nhie: { label: "Never Have I Ever & Confessions", emoji: "🫣", color: "#3B82F6", scoring: true, startScore: 5, mature: true }
+      banter: { label: "Banter", emoji: "🇳🇬", color: "#FF7A5C", mature: false },
+      realtalk: { label: "Heart to Heart", emoji: "💗", color: "#14B8A6", mature: false },
+      doam: { label: "Leave It or Drop It", emoji: "🔥", color: "#EC4899", mature: true },
+      charades: { label: "Charades", emoji: "🎭", color: "#14B8A6", mature: false, timer: 60 },
+      songassoc: { label: "Song Association", emoji: "🎵", color: "#10B981", mature: false, timer: 30 },
+      trivia: { label: "Bible Trivia & Riddles", emoji: "✝️", color: "#D97706", mature: false, timer: 20, scoring: true },
+      nhie: { label: "Never Have I Ever", emoji: "🙊", color: "#EC4899", mature: true },
+      confessions: { label: "Confessions", emoji: "🤫", color: "#EF4444", mature: true },
+      hottakes: { label: "Hot Takes", emoji: "🔥", color: "#F59E0B", mature: false },
+      wouldyourather: { label: "Pick Your Poison", emoji: "☠️", color: "#8B5CF6", mature: false }
     };
 
+    // ── Classic Mix = the 5 scoring decks ─────────────────────
+    const CLASSIC_MIX_SOURCES = [
+      "banter", "leaveitordropit", "trivia", "pickyourpoison", "hottakes"
+    ];
+
+    // ── Chips + sheet order (matches the table) ───────────────
     const FILTERS = [
       { key: "all", label: "🎲 Classic Mix", short: "Classic Mix" },
-      { key: "banter", label: "🍿 Banter", short: "Banter" },
+      { key: "banter", label: "🇳🇬 Banter", short: "Banter" },
       { key: "realtalk", label: "💗 Heart to Heart", short: "Heart to Heart" },
       { key: "doam", label: "🔥 Leave It or Drop It", short: "Leave It or Drop It" },
       { key: "charades", label: "🎭 Charades", short: "Charades" },
-      { key: "songassoc", label: "🎵 Song Association", short: "Song Association" },
-      { key: "trivia", label: "✝️ Trivia", short: "Trivia" },
-      { key: "biblec", label: "📖 Bible Charades", short: "Bible Charades" },
-      { key: "nhie", label: "🙊 Never Have I Ever", short: "NHIE" },
-      { key: "confessions", label: "🤫 Confessions", short: "Confessions" },
+      { key: "trivia", label: "✝️ Bible Trivia & Riddles", short: "Bible Trivia & Riddles" },
+      { key: "wouldyourather", label: "☠️ Pick Your Poison", short: "Pick Your Poison" },
       { key: "hottakes", label: "🔥 Hot Takes", short: "Hot Takes" },
-      { key: "whatdoyoudo", label: "🤔 What Do You Do?", short: "What Do You Do?" },
-      { key: "wouldyourather", label: "🤷 Would You Rather", short: "WYR" },
-      { key: "whoinroom", label: "👀 Who In This Room", short: "Who In This Room" }
+      { key: "nhie", label: "🙊 Never Have I Ever", short: "Never Have I Ever" },
+      { key: "confessions", label: "🤫 Confessions", short: "Confessions" }
     ];
 
-    const RANDOM_MIX_EXCLUDE = ["charades", "realtalk", "nhie", "confessions", "songassoc"];
+    // Decks excluded from the "all" random mix (non-scoring / not in the table)
+    const RANDOM_MIX_EXCLUDE = ["charades", "nhie", "confessions", "hearttoheart"];
 
+    // ── Counts ────────────────────────────────────────────────
     function deckCount(deckKey) {
       if (deckKey === "all") {
         return Object.keys(DECKS)
           .filter(k => !RANDOM_MIX_EXCLUDE.includes(k))
           .reduce((n, k) => n + deckCount(k), 0);
       }
-      if (deckKey === "banter") return RAW.naija.length + RAW.friends.length;
       if (deckKey === "trivia") return RAW.bibleq.length;
       return (RAW_SOURCES[deckKey] || []).reduce((n, srcKey) => n + RAW[srcKey].length, 0);
     }
-
     const GRAND_TOTAL = Object.keys(DECKS).reduce((n, k) => n + deckCount(k), 0);
 
     /* =========================================================
@@ -3692,13 +3763,13 @@
       leaveCount: 0,
       voters: [{ id: "you", name: "You", voted: false, vote: null, score: 5, guess: null, guessTime: null, guessAwarded: false }],
       guests: [],
-      votePhase: "voting",     // "voting" | "revealed"
+      votePhase: "voting",
       actionLocked: false,
       gameOver: false,
       isScoring: false
     };
 
-    let role = "solo";          // "solo" | "host" | "guest"
+    let role = "solo";
     let roomCode = "";
     let peer = null;
     let hostConn = null;
@@ -3907,7 +3978,7 @@
     });
 
     /* =========================================================
-       9. TIMER SYSTEM  (NEW)
+       9. TIMER SYSTEM
        ========================================================= */
 
     function stopTimer() {
@@ -3924,89 +3995,42 @@
       startTimerWithRemaining(deck.timer * 1000, deck.timer * 1000);
     }
 
-    function closeTrap() {
-      document.removeEventListener("keydown", onTrapKeydown, true);
-      activeTrapRoot = null;
-      if (previousFocus && typeof previousFocus.focus === "function") {
-        try { previousFocus.focus(); } catch (e) { }
+    function startTimerWithRemaining(ms, totalMs) {
+      stopTimer();
+      timerDuration = totalMs || ms;
+      if (ms <= 0) {
+        timerEl.hidden = false;
+        timerFill.style.width = "0%";
+        timerText.textContent = "0s";
+        timerEl.classList.add("low");
+        onTimerExpire();
+        return;
       }
-      previousFocus = null;
+      timerEndsAt = Date.now() + ms;
+      timerEl.hidden = false;
+      updateTimerDisplay();
+      timerInterval = setInterval(tickTimer, 100);
     }
 
-    /* =========================================================
-       8. ONBOARDING
-       ========================================================= */
-    // Real total across all nine decks — computed, never hardcoded
-    const GRAND_TOTAL = Object.keys(DECKS).reduce((sum, k) => sum + deckCount(k), 0);
-
-    const INTRO_STEPS = [
-      {
-        emoji: "🎈",
-        title: "Welcome to The Hangout",
-        body: `${GRAND_TOTAL} prompts across nine decks — Banter, Heart to Heart, Leave It or Drop It, Charades, Bible Trivia & Riddles, Pick Your Poison, Hot Takes, Never Have I Ever, and Confessions. Pick a game, draw a card, and let the hangout run itself.`
-      },
-      {
-        emoji: "🎲",
-        title: "1. Choose your game",
-        body: "On desktop, tap a chip at the top. On mobile, tap the game selector bar to open the menu. Pick a deck, or leave it on Classic Mix for a shuffle of the conversational, dare, trivia, and riddle decks."
-      },
-      {
-        emoji: "👉",
-        title: "2. Draw a card",
-        body: "Tap Next Card, swipe left on the card, or press Space / →. Each draw is random, and the deck avoids repeats until it reshuffles."
-      },
-      {
-        emoji: "💪",
-        title: "3. Do Am / Leave Am",
-        body: "Dares and charade cards show I DO AM and I LEAVE AM. Choosing either fires confetti and moves to the next card automatically. Keyboard: 1 = do, 2 = leave."
-      },
-      {
-        emoji: "💡",
-        title: "4. Hints and answers",
-        body: "Bible Trivia and Riddles cards have a Hint button — tap it for a nudge before you Reveal the answer. Keyboard: H = hint, A = reveal. In Party Mode, only the host can reveal."
-      },
-      {
-        emoji: "🫣",
-        title: "5. Never Have I Ever — scoring decks",
-        body: "Never Have I Ever and Confessions work differently. Everyone taps I HAVE or I HAVEN'T on their own device. When the host reveals, scores update. Everyone starts at 5 points — each I HAVE drops a point."
-      },
-      {
-        emoji: "🎉",
-        title: "6. Party Mode",
-        body: "Tap Party → Host a Party on one device. Guests join with a code, link, or QR. Everyone sees the same card at once, and scoring decks sync in real time."
-      },
-      {
-        emoji: "🌙",
-        title: "7. Settings and theme",
-        body: "Type the birthday person's name in ⚙️ Settings so prompts use it directly. Tap the theme button in the header to cycle Light, Dark, and System. Press R to reset the deck anytime."
+    function tickTimer() {
+      if (Date.now() >= timerEndsAt) {
+        timerFill.style.width = "0%";
+        timerText.textContent = "0s";
+        timerEl.classList.add("low");
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        onTimerExpire();
+        return;
       }
-    ];
+      updateTimerDisplay();
+    }
 
-    function renderIntro() {
-      const step = INTRO_STEPS[introIndex];
-      introEmoji.textContent = step.emoji;
-      introTitle.textContent = step.title;
-      introBody.textContent = step.body;
-
-      introDots.innerHTML = "";
-      INTRO_STEPS.forEach((_, i) => {
-        const d = document.createElement("button");
-        d.type = "button";
-        d.className = "intro-dot" + (i === introIndex ? " active" : "");
-        d.setAttribute("aria-label", "Go to step " + (i + 1));
-        d.addEventListener("click", () => { introIndex = i; renderIntro(); });
-        introDots.appendChild(d);
-      });
-
-      introBack.hidden = introIndex === 0;
-      introNext.textContent = introIndex === INTRO_STEPS.length - 1 ? "Let's Play 🎈" : "Next →";
-
-      if (introIndex === INTRO_STEPS.length - 1) {
-        introTip.hidden = false;
-        introTip.innerHTML = "<b>Shortcuts:</b> Space / → = next card · 1 = do · 2 = leave · H = hint · A = reveal · S = skip · R = reset. Reopen this guide anytime with the ❓ button.";
-      } else {
-        introTip.hidden = true;
-      }
+    function updateTimerDisplay() {
+      const remaining = Math.max(0, timerEndsAt - Date.now());
+      const pct = Math.max(0, Math.min(100, (remaining / timerDuration) * 100));
+      timerFill.style.width = pct + "%";
+      const secs = Math.ceil(remaining / 1000);
+      timerText.textContent = secs + "s";
+      timerEl.classList.toggle("low", secs <= 5);
     }
 
     function onTimerExpire() {
@@ -4054,10 +4078,6 @@
             });
           });
         });
-      } else if (filter === "banter") {
-        ["naija", "friends"].forEach(src => {
-          RAW[src].forEach(t => items.push({ text: personalize(t), deck: src, kind: "prompt" }));
-        });
       } else {
         (RAW_SOURCES[filter] || []).forEach(src => {
           RAW[src].forEach(t => {
@@ -4088,6 +4108,7 @@
       state.voters.forEach(v => { v.voted = false; v.vote = null; v.guess = null; v.guessTime = null; v.guessAwarded = false; });
       state.guests.forEach(g => { g.voted = false; g.vote = null; g.guess = null; g.guessAwarded = false; });
 
+      cardStartTime = Date.now();
       cardSound();
       burst(34);
       render(item);
@@ -4111,116 +4132,66 @@
       questionEl.textContent = item.text;
       questionEl.classList.remove("intro");
 
-      if (hasHint && hv) {
-        hintText.textContent = "💡 " + item.hint;
-        hintText.hidden = false;
-      } else {
-        hintText.hidden = true;
-        hintText.textContent = "";
-      }
+      hintText.hidden = true;
+      hintText.textContent = "";
+      revealBlock.hidden = true;
+      revealBlock.innerHTML = "";
 
-      if (hasHint && !hv && !isScoring && canReveal) {
+      if (item.kind === "trivia") {
+        hintRevealRow.hidden = false;
         hintBtn.hidden = false;
-        hintBtn.disabled = false;
-      } else {
-        hintBtn.hidden = true;
-      }
-
-      if (hasAnswer && !isScoring && canReveal) {
-        revealBtn.hidden = rv;
-        revealBtn.textContent = "👁️ Reveal Answer";
-      } else if (!isScoring) {
-        revealBtn.hidden = true;
-      }
-
-      const skipVisible = isScoring && canReveal && state.votePhase === "voting";
-      skipCardBtn.hidden = !skipVisible;
-
-      const rowVisible =
-        (hasHint && !hv && !isScoring && canReveal) ||
-        (hasAnswer && !rv && !isScoring && canReveal) ||
-        (isScoring && canReveal);
-      hintRevealRow.hidden = !rowVisible;
-
-      // ===== CHANGED: reveal block now shows the viewer's own guess =====
-      if (hasAnswer && rv && !isScoring) {
-        let selfFeedback = "";
-        const guessToCheck = role === "guest" ? myGuess : state.voters[0].guess;
-        if (guessToCheck) {
-          const correct = isCorrectGuess(guessToCheck, item.answer);
-          selfFeedback = `<div class="reveal-group" style="background:${correct ? '#ECFDF5' : '#FEF2F2'};border-color:${correct ? '#86EFAC' : '#FECACA'};">
-        <div class="reveal-label" style="color:${correct ? '#166534' : '#991B1B'};">Your guess</div>
-        <div class="reveal-list" style="color:${correct ? '#166534' : '#991B1B'};">${guessToCheck} ${correct ? '✅' : '❌'}</div>
-      </div>`;
-        }
-        revealBlock.hidden = false;
-        revealBlock.innerHTML = `${selfFeedback}<div class="reveal-group">
-      <div class="reveal-label">Answer</div>
-      <div class="reveal-list">${item.answer}</div>
-    </div>`;
-      } else if (!isScoring) {
-        revealBlock.hidden = true;
-        revealBlock.innerHTML = "";
-      }
-      // ===== end changed block =====
-
-      if (isScoring) {
-        choices.hidden = true;
-        scoringChoices.hidden = false;
-        revealBtn.hidden = !canReveal;
-        revealBtn.textContent = "👁️ Reveal Answers";
-        updateRevealState();
-        leaderBtn.hidden = false;
-        const votedYet = role === "guest" ? myVoted : state.voters[0].voted;
-        haveBtn.disabled = votedYet;
-        haventBtn.disabled = votedYet;
-        renderVoteStatus();
-      } else {
-        const isPerformance = item.deck === "doam" || item.kind === "charade";
-        choices.hidden = !isPerformance;
-        scoringChoices.hidden = true;
         skipCardBtn.hidden = true;
-        leaderBtn.hidden = true;
-        voteStatus.hidden = true;
-      }
+        revealBtn.hidden = false;
+        choices.hidden = true;
+        scoringChoices.hidden = true;
 
-      // ===== Trivia block: guest = guess input, host = live feed, solo = no input =====
-      const isTrivia = hasAnswer && !isScoring;
-      if (isTrivia) {
+        if (opts.hintRevealed && item.hint) {
+          hintText.hidden = false;
+          hintText.textContent = "💡 " + item.hint;
+        }
+        if (opts.revealed) {
+          revealBlock.hidden = false;
+          revealBlock.innerHTML = `
+        <div class="reveal-group">
+          <div class="reveal-label">Answer</div>
+          <div class="reveal-list">${escapeHtml(item.answer || "—")}</div>
+        </div>`;
+          hintBtn.hidden = true;
+          revealBtn.hidden = true;
+        }
+
         if (role === "guest") {
           triviaActions.hidden = false;
           triviaFeed.hidden = true;
-          guessInput.disabled = !!opts.revealed;
-          submitGuessBtn.disabled = !!opts.revealed;
+          if (guessInput) guessInput.disabled = !!opts.revealed;
+          if (submitGuessBtn) submitGuessBtn.disabled = !!opts.revealed;
         } else {
           triviaActions.hidden = true;
           triviaFeed.hidden = false;
           renderTriviaFeed();
-        } else {
-          // solo: no guess input — reveal the answer directly
-          triviaActions.hidden = true;
         }
         voteStatus.hidden = true;
       } else {
-        // Non-trivia
         hintRevealRow.hidden = true;
         triviaActions.hidden = true;
         triviaFeed.hidden = true;
-      }
-      // ===== end block =====
+        choices.hidden = true;
+        scoringChoices.hidden = true;
+        voteStatus.hidden = true;
 
-      if ((role === "host" || role === "solo") && state.guests.length > 0) {
-        endGameBtn.hidden = false;
-      } else {
-        endGameBtn.hidden = true;
+        if (item.deck === "doam") {
+          choices.hidden = false;
+        }
+        if (item.deck === "nhie" || item.deck === "confessions" || item.deck === "hottakes") {
+          scoringChoices.hidden = false;
+          renderVoteStatus();
+        }
+        if (item.deck === "wouldyourather" || item.deck === "whatdoyoudo" || item.deck === "whoinroom") {
+          scoringChoices.hidden = false;
+          renderVoteStatus();
+        }
       }
 
-      if (role !== "guest") {
-        controls.style.opacity = state.gameOver ? "0.2" : "1";
-        controls.style.pointerEvents = state.gameOver ? "none" : "auto";
-      }
-
-      if (opts.animate !== false) animateCard();
       updateStats();
     }
 
@@ -4230,26 +4201,9 @@
       }[c]));
     }
 
-    function renderVoteStatus() {
-      if (!state.isScoring) { voteStatus.hidden = true; return; }
-      voteStatus.hidden = false;
-
-      if (state.votePhase === "revealed") {
-        voteStatus.innerHTML = `<span class="vote-pill wait">Revealed</span>`;
-        return;
-      }
-
-      if (role === "solo") {
-        voteStatus.innerHTML = `<span class="vote-pill wait">Vote to continue</span>`;
-      } else if (role === "host") {
-        const total = state.guests.length + 1;
-        const voted = state.guests.filter(g => g.voted).length + (state.voters[0].voted ? 1 : 0);
-        voteStatus.innerHTML = `<span class="vote-pill">${voted} of ${total} voted</span>`;
-      } else {
-        voteStatus.innerHTML = myVoted
-          ? `<span class="vote-pill wait">Voted — waiting for the host</span>`
-          : `<span class="vote-pill wait">Vote to continue</span>`;
-      }
+    function updateStats() {
+      const total = GRAND_TOTAL;
+      statsEl.textContent = `${state.drawn} card${state.drawn === 1 ? "" : "s"} drawn · ${state.queue.length} left · ${total} total`;
     }
 
     /* =========================================================
@@ -4260,27 +4214,19 @@
       if (role === "guest") { sendToHost({ type: "action", action: "do" }); return; }
       if (!state.current || state.current.deck !== "doam") return;
       state.didCount++;
-      doSound();
-      burst(80);
-      toast("Respect! 💪");
-      broadcastState();
-      setTimeout(() => {
-        state.actionLocked = false;
-        drawCard();
-      }, 220);
+      tone(880, 0.08);
+      burst(60);
+      toast("😎 Legendary!");
+      drawCard();
     }
 
     function chooseLeave() {
       if (role === "guest") { sendToHost({ type: "action", action: "leave" }); return; }
       if (!state.current || state.current.deck !== "doam") return;
       state.leaveCount++;
-      skipSound();
-      toast("We saw that 🙅");
-      broadcastState();
-      setTimeout(() => {
-        state.actionLocked = false;
-        drawCard();
-      }, 200);
+      tone(330, 0.08);
+      toast("❌ No chance");
+      drawCard();
     }
 
     function revealHint() {
@@ -4296,7 +4242,6 @@
       stopTimer();
       if (role === "guest") return;
 
-      // Trivia: award guesses, reveal answer
       if (state.isScoring && state.current && state.current.answer) {
         const awarded = awardTriviaGuesses();
         if (awarded.length) {
@@ -4307,7 +4252,8 @@
 
       if (!state.current || !state.current.answer) return;
       revealed = true;
-      if (guessInput) { guessInput.disabled = true; submitGuessBtn.disabled = true; }
+      if (guessInput) guessInput.disabled = true;
+      if (submitGuessBtn) submitGuessBtn.disabled = true;
       render(state.current, { revealed: true, hintRevealed });
       revealSound();
       broadcastState();
@@ -4316,7 +4262,6 @@
     function skipScoringCard() {
       if (role === "guest") return;
       if (state.current && state.current.deck === "trivia") {
-        // For trivia, treat "skip" as "reveal" (so guests aren't stuck)
         revealAnswer();
         return;
       }
@@ -4381,7 +4326,6 @@
         tone(880, 0.08);
         return;
       }
-      // Solo: auto-award
       if (!state.current || !state.current.answer) return;
       const val = guessInput.value.trim();
       if (!val) return;
@@ -4401,7 +4345,6 @@
 
     function awardTriviaGuesses() {
       if (!state.current || !state.current.answer) return [];
-      if (state.isScoring) return [];
 
       const allPlayers = role === "solo"
         ? state.voters
@@ -4443,18 +4386,19 @@
         .filter(p => p.guess)
         .map(p => {
           const correct = isCorrectGuess(p.guess, state.current.answer);
-          const cls = correct ? " guess-correct" + (p.guessAwarded ? " awarded" : "") : "";
-          const label = p.guessAwarded ? "✔ Awarded" : (correct ? "✔ Correct" : "");
+          const cls = correct
+            ? (p.guessAwarded ? " awarded" : "")
+            : " wrong";
+          const label = p.guessAwarded ? "✔ Awarded" : (correct ? "✔ Award" : "✗");
           return `<div class="guess-row">
-            <span class="guess-name">${escapeHtml(p.name)}</span>
-            <span class="guess-text">"${escapeHtml(p.guess)}"</span>
-            <button class="guess-correct${cls}" data-name="${escapeHtml(p.name)}">${label || "—"}</button>
-          </div>`;
+        <span class="guess-name">${escapeHtml(p.name)}</span>
+        <span class="guess-text">"${escapeHtml(p.guess)}"</span>
+        <button class="guess-correct${cls}" data-name="${escapeHtml(p.name)}">${label}</button>
+      </div>`;
         });
 
       triviaFeedList.innerHTML = rows.length ? rows.join("") : '<div class="reveal-empty">No guesses yet…</div>';
 
-      // Wire award buttons
       triviaFeedList.querySelectorAll(".guess-correct").forEach(btn => {
         btn.addEventListener("click", () => {
           const name = btn.dataset.name;
@@ -4483,6 +4427,7 @@
 
     function endGame() {
       stopTimer();
+      state.isScoring = false;
       if (role === "guest") return;
       state.gameOver = true;
       broadcastState();
@@ -4492,45 +4437,45 @@
     }
 
     function showPodium() {
-      // Host AND guest now both see the guest roster (host is not scored)
       const allPlayers = role === "solo"
         ? [state.voters[0]].filter(p => p.id !== "partner")
-        : [...state.guests];
-
+        : [state.voters[0], ...state.guests];
       const sorted = allPlayers.slice().sort((a, b) => b.score - a.score);
 
       const makeSpot = (p, className, emoji) => {
         if (!p) return `<div style="width:90px"></div>`;
         const displayName = p.name && p.name.trim() !== "" ? p.name : "Player";
         return `
-          <div class="podium-spot ${className}">
-            <div class="podium-rank">${emoji}</div>
-            <div class="podium-avatar">👤</div>
-            <div class="podium-name">${escapeHtml(displayName)}</div>
-            <div class="podium-score">${p.score}</div>
-          </div>
-        `;
+      <div class="podium-spot ${className}">
+        <div class="podium-rank">${emoji}</div>
+        <div class="podium-avatar">👤</div>
+        <div class="podium-name">${escapeHtml(displayName)}</div>
+        <div class="podium-score">${p.score}</div>
+      </div>
+    `;
       };
 
       openModal(`
-        <h2 style="text-align:center; font-size: 1.6rem;">🏆 Game Over! 🏆</h2>
-        <p style="text-align:center; margin-bottom: 10px;">Here are the top minds of the night.</p>
-        <div class="podium-container">
-          ${makeSpot(sorted[1], "podium-2", "🥈")}
-          ${makeSpot(sorted[0], "podium-1", "🥇")}
-          ${makeSpot(sorted[2], "podium-3", "🥉")}
-        </div>
-        <div class="modal-actions">
-          <button class="btn primary" id="mPlayAgain">Play Again</button>
-          <button class="btn ghost" id="mClose">Close</button>
-        </div>
-      `);
+    <h2 style="text-align:center; font-size: 1.6rem;">🏆 Game Over! 🏆</h2>
+    <p style="text-align:center; margin-bottom: 10px;">Here are the top minds of the night.</p>
+    <div class="podium-container">
+      ${makeSpot(sorted[1], "podium-2", "🥈")}
+      ${makeSpot(sorted[0], "podium-1", "🥇")}
+      ${makeSpot(sorted[2], "podium-3", "🥉")}
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" id="mPlayAgain">Play Again</button>
+      <button class="btn ghost" id="mClose">Close</button>
+    </div>
+  `);
       document.getElementById("mClose").onclick = closeModal;
       document.getElementById("mPlayAgain").onclick = () => { closeModal(); resetGame(); };
     }
 
     function showLeaderboard() {
-      const allVoters = role === "solo" ? state.voters : [...state.guests];
+      const allVoters = role === "solo"
+        ? state.voters
+        : [state.voters[0], ...state.guests];
       const sorted = allVoters.slice().sort((a, b) => b.score - a.score);
       const topScore = sorted[0] ? sorted[0].score : 0;
 
@@ -4540,10 +4485,10 @@
         const winner = v.score === topScore && topScore > 0 ? " winner" : "";
         const me = isMe(v) ? " winner" : "";
         return `<div class="lb-row${winner}${me}">
-          <span class="lb-rank">${i + 1}.</span>
-          <span class="lb-name">${escapeHtml(v.name)}${isMe(v) ? " (you)" : ""}</span>
-          <span class="lb-score">${v.score}</span>
-        </div>`;
+      <span class="lb-rank">${i + 1}.</span>
+      <span class="lb-name">${escapeHtml(v.name)}${isMe(v) ? " (you)" : ""}</span>
+      <span class="lb-score">${v.score}</span>
+    </div>`;
       }).join("");
 
       const extraNote = sorted.length > 10
@@ -4551,12 +4496,12 @@
         : "";
 
       openModal(`
-        <h2>📊 Current Standings</h2>
-        <p>Keep playing to secure your spot on the final podium.</p>
-        <div class="leaderboard">${rows}</div>
-        ${extraNote}
-        <div class="modal-actions"><button class="btn primary" id="mClose">Close</button></div>
-      `);
+    <h2>📊 Current Standings</h2>
+    <p>Keep playing to secure your spot on the final podium.</p>
+    <div class="leaderboard">${rows}</div>
+    ${extraNote}
+    <div class="modal-actions"><button class="btn primary" id="mClose">Close</button></div>
+  `);
       document.getElementById("mClose").onclick = closeModal;
     }
 
@@ -4564,6 +4509,7 @@
       stopTimer();
       if (role === "guest") return;
       state.gameOver = false;
+      state.isScoring = false;
       state.drawn = 0;
       state.didCount = 0;
       state.leaveCount = 0;
@@ -4585,6 +4531,7 @@
       if (role === "guest") return;
       if (state.filter === key) return;
       state.filter = key;
+      state.isScoring = false;
       buildQueue();
       state.current = null;
       state.drawn = 0;
@@ -4611,13 +4558,13 @@
       const hasVotes = state.voters.some(v => v.voted) || state.guests.some(g => g.voted);
       if (leavingScoring && hasVotes && state.votePhase !== "revealed") {
         openModal(`
-          <h2>Switch decks?</h2>
-          <p>There are votes in progress on this card. Switching now will discard them and <b>reset all scores</b>.</p>
-          <div class="modal-actions">
-            <button class="btn ghost" id="mStay">Stay</button>
-            <button class="btn danger" id="mSwitch">Switch anyway</button>
-          </div>
-        `);
+      <h2>Switch decks?</h2>
+      <p>There are votes in progress on this card. Switching now will discard them and <b>reset all scores</b>.</p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="mStay">Stay</button>
+        <button class="btn danger" id="mSwitch">Switch anyway</button>
+      </div>
+    `);
         document.getElementById("mStay").onclick = closeModal;
         document.getElementById("mSwitch").onclick = () => { closeModal(); applyFilter(key); };
         return;
@@ -4625,13 +4572,13 @@
 
       if (DECKS[key] && DECKS[key].mature) {
         openModal(`
-          <h2 class="danger">😏 Mature content</h2>
-          <p>This deck is cheekier than the rest of the site. It works best with close friends at an adults-only hangout.</p>
-          <div class="modal-actions">
-            <button class="btn ghost" id="mCancel">Cancel</button>
-            <button class="btn danger" id="mGo">Continue</button>
-          </div>
-        `);
+      <h2 class="danger">😏 Mature content</h2>
+      <p>This deck is cheekier than the rest of the site. It works best with close friends at an adults-only hangout.</p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="mCancel">Cancel</button>
+        <button class="btn danger" id="mGo">Continue</button>
+      </div>
+    `);
         document.getElementById("mCancel").onclick = closeModal;
         document.getElementById("mGo").onclick = () => { closeModal(); applyFilter(key); };
         return;
@@ -4770,6 +4717,8 @@
           if (guessInput) {
             guessInput.value = "";
             guessInput.disabled = false;
+          }
+          if (submitGuessBtn) {
             submitGuessBtn.disabled = false;
             submitGuessBtn.textContent = "Submit";
           }
@@ -4785,7 +4734,6 @@
         showWelcome();
       }
 
-      // Timer sync — always runs, not just on new card
       if (p.timer && p.timer.endsAt && Date.now() < p.timer.endsAt) {
         if (timerEndsAt !== p.timer.endsAt) {
           startTimerWithRemaining(p.timer.endsAt - Date.now(), p.timer.duration);
@@ -4849,27 +4797,27 @@
       if (role === "host") { showHostPanel(); return; }
       if (role === "guest") {
         openModal(`
-          <h2>🔗 Joined Party</h2>
-          <p>You are connected to room <b>${roomCode}</b>. Cards drawn by the host appear here automatically.</p>
-          <div class="modal-actions">
-            <button class="btn ghost" id="mLeave">Leave Party</button>
-            <button class="btn primary" id="mClose">Close</button>
-          </div>
-        `);
+      <h2>🔗 Joined Party</h2>
+      <p>You are connected to room <b>${roomCode}</b>. Cards drawn by the host appear here automatically.</p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="mLeave">Leave Party</button>
+        <button class="btn primary" id="mClose">Close</button>
+      </div>
+    `);
         document.getElementById("mClose").onclick = closeModal;
         document.getElementById("mLeave").onclick = () => { leaveParty(); closeModal(); };
         return;
       }
 
       openModal(`
-        <h2>🎉 Party Mode</h2>
-        <p>Host a room so everyone at the hangout sees the same card on their own device at the same time.</p>
-        <div class="modal-actions">
-          <button class="btn primary" id="mHost">🎉 Host a Party</button>
-          <button class="btn ghost" id="mJoin">🔗 Join a Party</button>
-        </div>
-        <p style="font-size:.76rem;color:#8A7D8F">Tip: you can also open the shared link directly and you'll join automatically.</p>
-      `);
+    <h2>🎉 Party Mode</h2>
+    <p>Host a room so everyone at the hangout sees the same card on their own device at the same time.</p>
+    <div class="modal-actions">
+      <button class="btn primary" id="mHost">🎉 Host a Party</button>
+      <button class="btn ghost" id="mJoin">🔗 Join a Party</button>
+    </div>
+    <p style="font-size:.76rem;color:#8A7D8F">Tip: you can also open the shared link directly and you'll join automatically.</p>
+  `);
       document.getElementById("mHost").onclick = () => startHosting();
       document.getElementById("mJoin").onclick = () => showJoinPanel();
     }
@@ -4880,18 +4828,18 @@
       const n = guestConns.filter(c => c.open).length;
 
       openModal(`
-        <h2>🎉 You're Hosting</h2>
-        <p>Share this code or link. Everyone who joins sees the same card as you, in real time.</p>
-        <div class="big-code">${roomCode}</div>
-        <div class="qr"><img alt="QR code to join" src="${qrSrc}"></div>
-        <div class="link-box" id="linkBox">${link}</div>
-        <div class="guest-count" id="guestCount">👥 ${n} guest${n === 1 ? "" : "s"} connected</div>
-        <div class="modal-actions">
-          <button class="btn primary" id="mCopy">Copy Link</button>
-          <button class="btn ghost" id="mStop">End Party</button>
-          <button class="btn ghost" id="mClose">Close</button>
-        </div>
-      `);
+    <h2>🎉 You're Hosting</h2>
+    <p>Share this code or link. Everyone who joins sees the same card as you, in real time.</p>
+    <div class="big-code">${roomCode}</div>
+    <div class="qr"><img alt="QR code to join" src="${qrSrc}"></div>
+    <div class="link-box" id="linkBox">${link}</div>
+    <div class="guest-count" id="guestCount">👥 ${n} guest${n === 1 ? "" : "s"} connected</div>
+    <div class="modal-actions">
+      <button class="btn primary" id="mCopy">Copy Link</button>
+      <button class="btn ghost" id="mStop">End Party</button>
+      <button class="btn ghost" id="mClose">Close</button>
+    </div>
+  `);
       document.getElementById("mClose").onclick = closeModal;
       document.getElementById("mCopy").onclick = async () => {
         try { await navigator.clipboard.writeText(link); toast("Link copied ✅"); }
@@ -4902,16 +4850,16 @@
 
     function showJoinPanel(prefill) {
       openModal(`
-        <h2>🔗 Join a Party</h2>
-        <p>Enter the 4-character code from the host's screen.</p>
-        <input class="code-input" id="mCode" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" value="${prefill || ""}">
-        <input class="name-input" id="mName" placeholder="Your name" maxlength="12" autocomplete="off" style="margin-top:4px">
-        <p id="mStatus" style="font-size:.82rem;min-height:1.2em"></p>
-        <div class="modal-actions">
-          <button class="btn primary" id="mGo">Join</button>
-          <button class="btn ghost" id="mBack">Back</button>
-        </div>
-      `);
+    <h2>🔗 Join a Party</h2>
+    <p>Enter the 4-character code from the host's screen.</p>
+    <input class="code-input" id="mCode" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" value="${prefill || ""}">
+    <input class="name-input" id="mName" placeholder="Your name" maxlength="12" autocomplete="off" style="margin-top:4px">
+    <p id="mStatus" style="font-size:.82rem;min-height:1.2em"></p>
+    <div class="modal-actions">
+      <button class="btn primary" id="mGo">Join</button>
+      <button class="btn ghost" id="mBack">Back</button>
+    </div>
+  `);
       const codeInput = document.getElementById("mCode");
       const nameInputEl = document.getElementById("mName");
       const statusEl = document.getElementById("mStatus");
@@ -5112,7 +5060,6 @@
         });
       });
       peer.on("error", (err) => {
-        clearTimeout(timeout);
         if (statusEl) {
           statusEl.innerHTML = `<span class="status-dot err"></span>${err.type === "peer-unavailable" ? "Room not found" : "Connection error"}`;
         }
@@ -5200,6 +5147,7 @@
 
     function showWelcome() {
       stopTimer();
+      state.isScoring = false;
       cardEl.style.setProperty("--accent", "#FF7A5C");
       tagEl.textContent = "Ready";
       questionEl.textContent = "Tap Next Card to draw your first prompt.";
@@ -5216,15 +5164,12 @@
     }
 
     function updateFilterUI() {
-      // Chips
       [...chipsEl.children].forEach(c => {
         c.setAttribute("aria-pressed", String(c.dataset.key === state.filter));
       });
-      // Deck sheet options
       [...deckSheetList.querySelectorAll(".deck-option")].forEach(o => {
         o.setAttribute("aria-checked", String(o.dataset.key === state.filter));
       });
-      // Game select label
       const f = FILTERS.find(x => x.key === state.filter);
       if (f) {
         gameSelectEmoji.textContent = f.label.split(" ")[0];
@@ -5234,20 +5179,27 @@
 
     function buildChips() {
       chipsEl.innerHTML = "";
-      const convFilters = FILTERS.filter(f =>
-        ["banter", "realtalk", "doam", "charades", "songassoc", "trivia", "hottakes"].includes(f.key)
-      );
+
+      /* ---------- Chip row ---------- */
       FILTERS.forEach(f => {
         const btn = document.createElement("button");
         btn.className = "chip";
         btn.dataset.key = f.key;
-        btn.textContent = f.label;
         btn.setAttribute("aria-pressed", "false");
+
+        const deck = DECKS[f.key];
+        const isMature = !!(deck && deck.mature);
+        if (isMature) btn.dataset.mature = "true";
+
+        btn.innerHTML = isMature
+          ? `${f.label}<span class="badge-mature">18+</span>`
+          : f.label;
+
         btn.addEventListener("click", () => setFilter(f.key));
         chipsEl.appendChild(btn);
       });
 
-      // Deck sheet
+      /* ---------- Deck sheet (mobile) ---------- */
       deckSheetList.innerHTML = "";
       FILTERS.forEach(f => {
         const btn = document.createElement("button");
@@ -5255,16 +5207,20 @@
         btn.dataset.key = f.key;
         btn.setAttribute("role", "radio");
         btn.setAttribute("aria-checked", "false");
+
         const deck = DECKS[f.key];
+        const isMature = !!(deck && deck.mature);
         const count = deckCount(f.key);
+
         btn.innerHTML = `
-          <span class="deck-option-emoji">${f.label.split(" ")[0]}</span>
-          <span class="deck-option-body">
-            <span class="deck-option-label">${f.short}</span>
-            <span class="deck-option-count">${count} card${count === 1 ? "" : "s"}</span>
-          </span>
-          <span class="deck-option-check">✓</span>
-        `;
+      <span class="deck-option-emoji">${f.label.split(" ")[0]}</span>
+      <span class="deck-option-body">
+        <span class="deck-option-label">${f.short}${isMature ? '<span class="badge-mature">18+</span>' : ''}</span>
+        <span class="deck-option-count">${count} card${count === 1 ? "" : "s"}</span>
+      </span>
+      <span class="deck-option-check">✓</span>
+    `;
+
         btn.addEventListener("click", () => {
           setFilter(f.key);
           closeDeckSheet();
@@ -5272,7 +5228,6 @@
         deckSheetList.appendChild(btn);
       });
     }
-
     /* =========================================================
        19. DECK SHEET
        ========================================================= */
@@ -5519,9 +5474,14 @@
     })();
 
   </script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
   <!-- GoatCounter Analytics -->
   <script data-goatcounter="https://party-games.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+
+</html>
+<!-- GoatCounter Analytics -->
+<script data-goatcounter="https://party-games.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 
 </html>
