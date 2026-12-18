@@ -6,19 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fff8f0">
   <title>The Hangout 🎈</title>
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem("hangoutCards.theme") || "auto";
-        var effective = t === "auto"
-          ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-          : t;
-        document.documentElement.dataset.theme = effective;
-      } catch (e) {
-        document.documentElement.dataset.theme = "light";
-      }
-    })();
-  </script>
   <style>
     *,
     *::before,
@@ -2355,49 +2342,28 @@
       reset</span>
   </footer>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <div class="overlay" id="overlay" hidden>
-    <div class="modal" id="modal" role="dialog" aria-modal="true" tabindex="-1"></div>
-  </div>
-
-  <div class="deck-sheet" id="deckSheet" aria-hidden="true">
-    <div class="deck-sheet-backdrop" id="deckSheetBackdrop"></div>
-    <div class="deck-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="deckSheetTitle">
-      <div class="deck-sheet-grabber" aria-hidden="true"></div>
-      <div class="deck-sheet-header">
-        <span class="deck-sheet-title" id="deckSheetTitle">Choose a game</span>
-        <button class="deck-sheet-close" id="deckSheetClose" aria-label="Close">✕</button>
-      </div>
-      <div class="deck-sheet-list" id="deckSheetList" role="radiogroup" aria-label="Game modes"></div>
-    </div>
-  </div>
-
-  <div class="intro-overlay" id="introOverlay" hidden>
-    <div class="intro-card" id="introCard" role="dialog" aria-modal="true" tabindex="-1">
-      <div class="intro-emoji" id="introEmoji">🎈</div>
-      <h2 id="introTitle">Welcome</h2>
-      <p id="introBody"></p>
-      <div class="intro-dots" id="introDots"></div>
-      <div class="intro-actions">
-        <button class="btn ghost" id="introBack" hidden>← Back</button>
-        <button class="btn primary" id="introNext">Next →</button>
-      </div>
-      <div class="intro-tip" id="introTip" hidden></div>
-    </div>
-  </div>
-
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script>
     if (typeof Peer === "undefined") {
       document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
     }
   </script>
 
-    /* =========================================================
-       1. THE DECKS  (see GRAND_TOTAL — computed from deckCount())
-       ========================================================= */
+  <script>
+    "use strict";
 
+    /* =========================================================
+       CONSTANTS
+       ========================================================= */
+    const STORAGE_KEY = "hangoutCards.settings";
+    const INTRO_KEY = "hangoutCards.introSeen";
+    const THEME_KEY = "hangoutCards.theme";
+    const GUEST_NAME_KEY = "hangoutCards.guestName";
+    const PEER_PREFIX = "hangout-party-";
+    const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    /* =========================================================
+       1. THE DECKS
+       ========================================================= */
     const RAW = {
 
       naija: [
@@ -2581,9 +2547,6 @@
       ],
 
       realtalk: [
-        // ============================================================
-        // PERCEPTION (35) — how we see each other
-        // ============================================================
         "Pick someone in the room. What was your first impression of them?",
         "What do you think someone you just met thought of you when you first met?",
         "What is the most wrong assumption you have ever made about someone in this room?",
@@ -2619,10 +2582,6 @@
         "Pick someone. What are they pretending not to know?",
         "Pick someone. What are they pretending not to feel?",
         "What is one thing about the person sitting next to you that would surprise you if it changed?",
-
-        // ============================================================
-        // CONNECTION (23) — what has happened between us
-        // ============================================================
         "When did you first feel like someone in this room was your friend?",
         "What is the moment you knew you could trust someone in this room?",
         "What is a moment you doubted someone in this room?",
@@ -2646,10 +2605,6 @@
         "When have you felt most embarrassed for someone in this room?",
         "When have you felt most like yourself around this group?",
         "When have you felt most like a stranger around this group?",
-
-        // ============================================================
-        // REFLECTION (42) — what we mean to each other
-        // ============================================================
         "What is something you know about someone in this room that nobody else does?",
         "What is something you suspect someone in this room knows about you?",
         "What is something you wish someone in this room knew about you?",
@@ -2781,7 +2736,6 @@
       ],
 
       charades: [
-        // EASY (35)
         "Brushing your teeth",
         "Tying your shoelaces",
         "Swimming",
@@ -2817,8 +2771,6 @@
         "Saluting",
         "Waving goodbye",
         "Sawing wood",
-
-        // FUNNY / TRICKY (35)
         "Trying to parallel park",
         "Waiting for an elevator that never comes",
         "Spilling coffee on yourself",
@@ -2854,8 +2806,6 @@
         "Realizing the mic is still on",
         "Trying to sneeze quietly",
         "Getting out of a bean bag",
-
-        // HARD (30)
         "Cycling a tricycle",
         "Doing the backstroke",
         "Flying a drone",
@@ -2886,6 +2836,22 @@
         "Herding children at a birthday party",
         "Photographer at an owambe",
         "Being the person who wakes everyone up"
+      ],
+
+      songassoc: [
+        "FIRE", "WATER", "MONEY", "LOVE", "BABY", "TONIGHT", "DANCE", "RAIN",
+        "HEART", "GOLD", "MOON", "SUN", "EYES", "ROAD", "HOME", "PARTY",
+        "SWEET", "BLESSINGS", "PRAY", "FRIEND", "TIME", "GIRL", "MAN", "GOOD",
+        "FINE", "HOT", "COLD", "HIGH", "LOW", "FLY", "RIDE", "STAY", "GO", "NO",
+        "NIGHT", "DAY", "DREAM", "LIGHT", "SKY", "STAR", "WORLD", "LIFE",
+        "KISS", "TOUCH", "HOLD", "WAIT", "RUN", "WALK", "SHAKE", "FALL",
+        "RISE", "SLEEP", "CRY", "SMILE", "TEARS", "PAIN", "STRONG", "POWER",
+        "FEELING", "SOUL", "FACE", "HANDS", "MEMORIES", "FOREVER", "ALWAYS",
+        "NEVER", "AGAIN", "FIRST", "LAST", "FREE", "PEACE", "FIGHT", "WIN",
+        "CHAMPION", "KING", "QUEEN", "CROWN", "MAMA", "PAPA", "BROTHER",
+        "SISTER", "FAMILY", "PEOPLE", "NOBODY", "BETTER", "TRUTH", "PROMISE",
+        "HOPE", "FAITH", "GRACE", "MERCY", "JOY", "HONEY", "SUGAR", "TROUBLE",
+        "WAHALA", "A colour", "A number", "A person's name", "A city or country"
       ],
 
       bibleq: [
@@ -3241,764 +3207,481 @@
         "Never have I ever laughed so hard I couldn't breathe.",
         "Never have I ever laughed at the wrong moment.",
         "Never have I ever laughed at someone's misfortune.",
-        "Never have I ever envied a friend's success.",
-        "Never have I ever wished I had someone else's life for a day.",
+        "Never have I ever enjoyed someone getting what they deserved.",
+        "Never have I ever felt relieved when plans got cancelled.",
+        "Never have I ever felt happy about someone else's bad luck.",
+        "Never have I ever wished I was someone else for a day.",
         "Never have I ever compared myself to someone on social media.",
-        "Never have I ever scrolled someone's page back years.",
-        "Never have I ever opened someone's profile picture to see it full-size.",
-        "Never have I ever clicked 'like' on an old post by mistake."
+        "Never have I ever deleted a comment before anyone saw it.",
+        "Never have I ever edited a photo to look better.",
+        "Never have I ever untagged myself from an ugly photo.",
+        "Never have I ever ordered food and eaten it before anyone came home.",
+        "Never have I ever pretended not to be hungry so I wouldn't have to share.",
+        "Never have I ever eaten a sibling's or friend's leftovers.",
+        "Never have I ever snuck food into a movie.",
+        "Never have I ever rewatched a series instead of starting a new one.",
+        "Never have I ever skipped an episode of something and pretended I hadn't.",
+        "Never have I ever read the last page of a book first.",
+        "Never have I ever used Shazam in a public place.",
+        "Never have I ever sung in the shower.",
+        "Never have I ever danced alone in my room.",
+        "Never have I ever talked to myself in the mirror.",
+        "Never have I ever rehearsed a conversation that never happened.",
+        "Never have I ever planned a comeback in the shower.",
+        "Never have I ever rehearsed a speech I never gave.",
+        "Never have I ever written a text and waited to send it.",
+        "Never have I ever accidentally liked an ex's post.",
+        "Never have I ever stalked someone's old photos.",
+        "Never have I ever checked someone's followers in order.",
+        "Never have I ever typed 'I'm fine' through actual tears."
       ],
 
       confessions: [
-        "Never have I ever sent a text I immediately regretted.",
-        "Never have I ever ghosted someone.",
-        "Never have I ever stalked an ex on social media.",
-        "Never have I ever pretended to like a gift I hated.",
-        "Never have I ever lied about where I was going.",
-        "Never have I ever made out with someone in a public place.",
-        "Never have I ever had a crush on a friend's partner.",
-        "Never have I ever hooked up with someone I shouldn't have.",
-        "Never have I ever told a white lie to get out of a date.",
-        "Never have I ever flirted with someone just to see if I still had it.",
-        "Never have I ever kissed someone and pretended it didn't happen.",
-        "Never have I ever lied about my number of exes.",
-        "Never have I ever flirted with someone for free drinks.",
-        "Never have I ever dated two people at once.",
-        "Never have I ever been someone's side piece.",
-        "Never have I ever had someone be my side piece.",
-        "Never have I ever said 'I love you' first and regretted it.",
-        "Never have I ever told someone I was over them when I wasn't.",
-        "Never have I ever gone through someone's phone.",
-        "Never have I ever had my phone gone through.",
-        "Never have I ever lied about who I was texting.",
-        "Never have I ever used someone for something.",
-        "Never have I ever been used by someone.",
-        "Never have I ever pretended to be busy for someone I didn't like.",
-        "Never have I ever kept someone on the hook.",
-        "Never have I ever been kept on the hook.",
-        "Never have I ever flirted with a waiter or waitress for better service.",
-        "Never have I ever sent a risky photo.",
-        "Never have I ever sent a message to the wrong person.",
-        "Never have I ever had a message sent to the wrong person by someone else.",
-        "Never have I ever pretended not to see someone in public.",
-        "Never have I ever walked past someone I owed money.",
-        "Never have I ever pretended to be asleep to avoid a conversation.",
-        "Never have I ever faked being sick to avoid seeing someone.",
-        "Never have I ever hidden a relationship from my family.",
-        "Never have I ever hidden a friendship from a partner.",
-        "Never have I ever lied about my whereabouts to a partner.",
-        "Never have I ever checked someone's location without them knowing.",
-        "Never have I ever pretended not to care and then checked anyway.",
-        "Never have I ever slid into someone's DMs.",
-        "Never have I ever been slid into.",
-        "Never have I ever replied to a DM I should have ignored.",
-        "Never have I ever ignored a DM I wanted to reply to.",
-        "Never have I ever had a thing for someone older.",
-        "Never have I ever had a thing for someone much younger.",
-        "Never have I ever had a thing for someone in this room.",
-        "Never have I ever had a dream about someone in this room.",
-        "Never have I ever lied about how many people I've kissed.",
-        "Never have I ever exaggerated a story to sound more interesting.",
-        "Never have I ever lied about my age to get into something.",
-        "Never have I ever snuck into a place I wasn't supposed to be.",
-        "Never have I ever left a party with someone I came with someone else.",
-        "Never have I ever been someone's secret.",
-        "Never have I ever kept someone a secret.",
-        "Never have I ever said 'it's not what it looks like' when it was.",
-        "Never have I ever been caught doing something I shouldn't have.",
-        "Never have I ever gotten away with something I shouldn't have.",
-        "Never have I ever lied about my relationship status.",
-        "Never have I ever been lied to about a relationship status.",
-        "Never have I ever used the 'it's complicated' excuse.",
-        "Never have I ever had a situationship.",
-        "Never have I ever ended a situationship badly.",
-        "Never have I ever cried over someone who wasn't worth it.",
-        "Never have I ever cried over someone who was.",
-        "Never have I ever texted an ex after midnight.",
-        "Never have I ever gotten a text from an ex after midnight.",
-        "Never have I ever replied to that text.",
-        "Never have I ever told a friend 'you deserve better' while secretly liking their partner.",
-        "Never have I ever flirted with a friend's ex.",
-        "Never have I ever had a friend flirt with my ex.",
-        "Never have I ever been the other person and not known.",
-        "Never have I ever known and stayed.",
-        "Never have I ever lied to a friend to protect a secret.",
-        "Never have I ever lied to a friend to protect myself.",
-        "Never have I ever told a secret I was asked to keep.",
-        "Never have I ever kept a secret that should have been told.",
-        "Never have I ever faked a friendship for a benefit.",
-        "Never have I ever ended a friendship and never explained why.",
-        "Never have I ever been ghosted and never got closure.",
-        "Never have I ever ghosted someone and never explained why.",
-        "Never have I ever pretended to be okay with something I wasn't.",
-        "Never have I ever agreed to something I didn't want.",
-        "Never have I ever said 'no' and felt guilty for days.",
-        "Never have I ever said 'yes' when I meant 'no.'",
-        "Never have I ever regretted a decision the moment I made it.",
-        "Never have I ever made a decision I'm still proud of.",
-        "Never have I ever done something in this room I've never told anyone."
-      ],
-
-      riddles: [
-        { text: "What has hands but cannot clap?", answer: "A clock", hint: "It's always telling you something." },
-        { text: "What gets wetter the more it dries?", answer: "A towel", hint: "You use it after a shower." },
-        { text: "What has many keys but cannot open a single door?", answer: "A piano", hint: "You'd find it in a music room." },
-        { text: "What goes up but never comes down?", answer: "Your age", hint: "It happens to everyone, every year." },
-        { text: "What has a thumb and four fingers but is not alive?", answer: "A glove", hint: "You wear it on your hand." },
-        { text: "What has a neck but no head?", answer: "A bottle", hint: "You drink from it." },
-        { text: "What speaks without a mouth and hears without ears?", answer: "An echo", hint: "You hear it in a canyon or a big empty room." },
-        { text: "The more you take, the more you leave behind. What are they?", answer: "Footsteps", hint: "You make them when you walk." },
-        { text: "What can travel around the world while staying in a corner?", answer: "A stamp", hint: "It goes on envelopes." },
-        { text: "What has four legs but cannot walk?", answer: "A table", hint: "You eat on it." },
-        { text: "What has a bed but never sleeps?", answer: "A river", hint: "Water flows through it." },
-        { text: "What can you catch but not throw?", answer: "A cold", hint: "It's a sickness." },
-        { text: "What gets bigger the more you take away?", answer: "A hole", hint: "Digging makes it larger." },
-        { text: "What has words but never speaks?", answer: "A book", hint: "You read it." },
-        { text: "What is full of holes but still holds water?", answer: "A sponge", hint: "You use it to clean." },
-        { text: "What runs but never walks?", answer: "Water", hint: "It's in a tap." },
-        { text: "What has a ring but no finger?", answer: "A telephone", hint: "You hear it before answering." },
-        { text: "What has a face and two hands but no arms or legs?", answer: "A clock", hint: "Look at a wrist or a wall." },
-        { text: "What has a bark but no bite?", answer: "A tree", hint: "It's in a forest." },
-        { text: "What has a roof but no walls?", answer: "An umbrella", hint: "You use it when it rains." },
-        { text: "What has a hundred legs but cannot stand, and a long neck but no head?", answer: "A broom", hint: "You use it for sweeping." },
-        { text: "What can fill a room but takes up no space?", answer: "Light", hint: "It comes from a bulb." },
-        { text: "What is seen in the middle of March and April but not at the beginning or end of either?", answer: "The letter R", hint: "It's not a physical thing — look at the words." },
-        { text: "I am tall when I am young and short when I am old. What am I?", answer: "A candle", hint: "It burns." },
-        { text: "What has a thousand needles but cannot sew?", answer: "A porcupine", hint: "It's an animal." },
-        { text: "I have cities but no houses, forests but no trees, and water but no fish. What am I?", answer: "A map", hint: "You use it for directions." },
-        { text: "What has a hundred eyes but cannot see?", answer: "A storm", hint: "It's weather-related." },
-        { text: "What gets sharper the more you use it?", answer: "Your brain", hint: "It's part of you." },
-        { text: "What is lighter than a feather but the strongest person cannot hold it for long?", answer: "Breath", hint: "You do it every few seconds." },
-        { text: "What has a mouth but cannot eat?", answer: "A river", hint: "Water flows through it." },
-        { text: "What has a tail but no head?", answer: "A kite", hint: "It flies in the sky." },
-        { text: "What can be cracked, made, told, and played?", answer: "A joke", hint: "It makes people laugh." },
-        { text: "What belongs to you but others use it more than you do?", answer: "Your name", hint: "You hear it when people call you." },
-        { text: "What begins with T, ends with T, and has T in it?", answer: "A teapot", hint: "You pour drinks from it." },
-        { text: "What begins with E, ends with E, but has only one letter in it?", answer: "An envelope", hint: "You mail things in it." },
-        { text: "What is black when you buy it, red when you use it, and grey when you throw it out?", answer: "Charcoal", hint: "You use it for a barbecue." },
-        { text: "What is white when it is dirty and black when it is clean?", answer: "A chalkboard", hint: "A teacher uses it." },
-        { text: "What can you hold in your left hand but never in your right hand?", answer: "Your right elbow", hint: "It's part of your body." },
-        { text: "What can you keep after giving it to someone?", answer: "Your word", hint: "You can break it, or keep it." },
-        { text: "What is at the end of a rainbow?", answer: "The letter W", hint: "It's not physical — look at the word." },
-        { text: "What is at the end of everything?", answer: "The letter G", hint: "Look at the word 'everything'." },
-        { text: "What has one horn but cannot fight?", answer: "A unicorn", hint: "Mythical creature." },
-        { text: "What goes up and down but never moves?", answer: "Stairs", hint: "You climb it." },
-        { text: "What can you put in a bucket to make it lighter?", answer: "A hole", hint: "You'd drill it." },
-        { text: "What comes once in a minute, twice in a moment, but never in a thousand years?", answer: "The letter M", hint: "Count the letter in the words." },
-        { text: "What word is spelled the same way forwards and backwards?", answer: "NOON", hint: "It's a time of day." },
-        { text: "What is always coming but never arrives?", answer: "Tomorrow", hint: "It's a day." },
-        { text: "What question can you never answer yes to?", answer: "Are you asleep?", hint: "It's about your state right now." },
-        { text: "What can you serve but never eat?", answer: "A tennis ball", hint: "It's used in a sport." },
-        { text: "What can you break even if you never touch it?", answer: "A promise", hint: "You make it to someone." },
-        { text: "What has no beginning, end, or middle?", answer: "A circle", hint: "It's a shape." },
-        { text: "What goes through cities and fields but never moves?", answer: "A road", hint: "You drive on it." },
-        { text: "I have keys but no locks, space but no room, and you can enter but cannot go outside. What am I?", answer: "A keyboard", hint: "You type on it." },
-        { text: "What is harder to catch the faster you run?", answer: "Your breath", hint: "Exercise makes it hard." },
-        { text: "What starts with P, ends with E, and has thousands of letters?", answer: "A post office", hint: "It's a place." },
-        { text: "What has wings but cannot fly?", answer: "A building", hint: "It's part of a structure." },
-        { text: "What has a mouth but no face?", answer: "A cave", hint: "You explore it." },
-        { text: "What can you hold without touching it?", answer: "A conversation", hint: "Two people do it." },
-        { text: "What can be given but not bought?", answer: "A compliment", hint: "A nice thing to say." },
-        { text: "What grows smaller the more you use it?", answer: "A bar of soap", hint: "It's in the bathroom." },
-        { text: "What is always old and always new?", answer: "Time", hint: "It never stops." },
-        { text: "What is always right in front of you but cannot be seen?", answer: "The future", hint: "It hasn't happened yet." },
-        { text: "What is so fragile that saying its name breaks it?", answer: "Silence", hint: "It's quiet." },
-        { text: "I have a heart that does not beat. What am I?", answer: "An artichoke", hint: "You can eat it." },
-        { text: "What has a thousand teeth but cannot eat?", answer: "A saw", hint: "It cuts wood." },
-        { text: "What can you swallow but never eat?", answer: "Your pride", hint: "It's an emotion." },
-        { text: "What can you open but never close once opened?", answer: "An egg", hint: "It's in your fridge." },
-        { text: "What can you count but never reach?", answer: "The stars", hint: "They're in the sky." },
-        { text: "What has a tongue but never speaks?", answer: "A flame", hint: "It's part of a fire." },
-        { text: "What can you lose in a second but take forever to build?", answer: "Trust", hint: "It's between people." },
-        { text: "What can never be taken back once it is given?", answer: "A spoken word", hint: "You can't unsay it." },
-        { text: "What can be broken and mended and broken again?", answer: "A heart", hint: "It's in your chest." },
-        { text: "What can be kept but never held?", answer: "A secret", hint: "You share it or you don't." },
-        { text: "What can be held but never kept?", answer: "A breath", hint: "You do it to stay alive." },
-        { text: "What can be felt but never seen?", answer: "The wind", hint: "It moves the leaves." },
-        { text: "What can be said but never spoken?", answer: "A thought", hint: "It's in your mind." },
-        { text: "What can be imagined but never built?", answer: "A perfect world", hint: "It's a dream." },
-        { text: "What comes down but never goes up?", answer: "Rain", hint: "It falls from clouds." },
-        { text: "What goes up when rain comes down?", answer: "An umbrella", hint: "You hold it." },
-        { text: "What has one foot but no legs?", answer: "A snail", hint: "It's slow." },
-        { text: "What runs around a house but never moves?", answer: "A fence", hint: "It's outside." },
-        { text: "What has many cells but is not a prison?", answer: "A honeycomb", hint: "Bees make it." },
-        { text: "What has a hundred stories but no rooms?", answer: "A library", hint: "It's full of books." }
-      ],
-
-      thisorthat: [
-        // Food and drink (48)
-        "Eat food that's always too salty, or always too peppery?",
-        "Drink water that's always lukewarm, or always has a slight taste?",
-        "Eat only cold food, or only food that's too hot to enjoy?",
-        "Spill palm oil on your best lace, or pepper soup on your white shirt?",
-        "Eat jollof that's too dry, or jollof that's too wet?",
-        "Have food that's always slightly undercooked, or slightly overcooked?",
-        "Eat a meal with no seasoning, or a meal with too much?",
-        "Eat only food someone else cooked, or only food you cooked?",
-        "Eat at a restaurant where everything takes an hour, or where everything is cold?",
-        "Eat your least favourite food every day, or your favourite food once a month?",
-        "Eat only with a spoon, or only with your hands?",
-        "Have every meal served with rice, or every meal served with bread?",
-        "Eat only street food, or only fine dining?",
-        "Eat everything plain, or everything drowned in sauce?",
-        "Eat alone at a table for four, or with three people you don't like?",
-        "Have your food arrive before everyone else's, or long after?",
-        "Wait two hours for food you didn't order, or get your food in five minutes but wrong?",
-        "Only eat food from a buffet, or only food cooked to order?",
-        "Eat something delicious but you had to cook it, or something mediocre that arrived?",
-        "Drink only Milo for a month, or only Bournvita for a month?",
-        "Eat with someone who eats too fast, or too slow?",
-        "Eat every meal with a stranger, or every meal alone?",
-        "Eat food you love that's been reheated three times, or food you hate that's fresh?",
-        "Have every meal be takeaway, or every meal be leftovers?",
-        "Eat food that's always slightly burnt, or always slightly raw?",
-        "Drink water that's always warm, or water that's always ice cold?",
-        "Eat only food that's green, or only food that's brown?",
-        "Eat the last piece of meat, or watch someone else eat it?",
-        "Eat your food with no pepper, or so much pepper you can't taste it?",
-        "Have jollof with no protein forever, or protein with no jollof forever?",
-        "Drink a smoothie that tastes like vegetables, or soup that tastes like fruit?",
-        "Eat the same meal every day, or never the same meal twice?",
-        "Eat at home every day, or eat out every day?",
-        "Eat only food that photographs well, or only food that tastes good but looks bad?",
-        "Have your food always be too hot, or always too cold?",
-        "Drink only fizzy drinks for a year, or only water for a year?",
-        "Eat only breakfast food for dinner, or only dinner food for breakfast?",
-        "Have your food always arrive five minutes early, or always five minutes late?",
-        "Eat only Nigerian food, or never Nigerian food again?",
-        "Eat only food you've never tried before, or only food you've had a hundred times?",
-        "Eat something you cooked badly, or something a stranger cooked perfectly?",
-        "Drink a soft drink that's flat, or a beer that's warm?",
-        "Eat a whole meal in five minutes, or stretch it over three hours?",
-        "Have your food always be the wrong temperature, or the wrong texture?",
-        "Eat only food that's been in the fridge overnight, or only food that's just been cooked?",
-        "Have every meal be a snack, or one meal be the only food all day?",
-        "Drink everything from a straw, or eat everything with a fork?",
-        "Eat only food served in bowls, or only food served on plates?",
-
-        // Everyday life (28)
-        "Have no AC in Lagos, or no fan in Abuja?",
-        "Lose your phone for a week, or your laptop for a month?",
-        "Have no Wi-Fi for a month, or no electricity at night for a month?",
-        "Take a bucket bath with cold water every morning, or shower with hot water that runs out halfway?",
-        "Always wake up thirty minutes before your alarm, or always sleep through it?",
-        "Always be thirty minutes early, or always an hour late?",
-        "Have your phone battery always at 5%, or always at 100% but on silent?",
-        "Have no data for a week, or no calls for a week?",
-        "Always have to stand on public transport, or always get the worst seat?",
-        "Have your alarm always go off an hour early, or never go off at all?",
-        "Always lose one sock, or always lose one earphone?",
-        "Live without music, or live without podcasts?",
-        "Have a permanent itch you can't scratch, or a permanent sneeze that won't come?",
-        "Always forget where you put your keys, or always forget your password?",
-        "Have to walk everywhere for a month, or never leave your house for a week?",
-        "Have every day be Monday, or every day be Sunday?",
-        "Sleep four hours every night, or twelve hours every night?",
-        "Always be slightly too hot, or always slightly too cold?",
-        "Live in a house where the tap always drips, or the door always creaks?",
-        "Have your neighbours always be noisy, or always be nosy?",
-        "Have your phone always be at 1%, or always be on one bar of signal?",
-        "Never be able to sit comfortably, or never be able to sleep comfortably?",
-        "Always have a pebble in your shoe, or always have something in your eye?",
-        "Have your hair always be messy, or your clothes always wrinkled?",
-        "Spend a year without your favourite snack, or a month without your favourite drink?",
-        "Never eat breakfast again, or never eat dinner again?",
-        "Always have bad breath in the morning, or always have bed hair in public?",
-        "Live without a mirror, or live without a clock?",
-
-        // Style and self (17)
-        "Wear the same outfit for a month, or never repeat an outfit for a year?",
-        "Only wear shoes one size too small, or clothes one size too big?",
-        "Have your hair always frizz in humidity, or always be flat?",
-        "Never wear your favourite colour again, or wear only that colour forever?",
-        "Always have chapped lips, or always have dry skin?",
-        "Only wear heels for a year, or only wear flats?",
-        "Have your nails always break, or your hair always tangle?",
-        "Only wear black for a year, or only wear white?",
-        "Always have a slightly untucked shirt, or always have a slightly crooked collar?",
-        "Wear only secondhand clothes, or only new clothes you didn't choose?",
-        "Have your perfume always fade in an hour, or always be too strong?",
-        "Only have ankara in your wardrobe, or never have ankara again?",
-        "Always have your shoelaces come untied, or your buttons come loose?",
-        "Have permanent mascara smudges, or permanent lipstick smudges?",
-        "Only wear sandals in harmattan, or only wear boots in rainy season?",
-        "Have your skin always be dry, or always be oily?",
-        "Only wear clothes you can't sit comfortably in, or clothes you can't move freely in?",
-
-        // Social life (22)
-        "Attend every owambe for a year, or never attend another one?",
-        "Always be the designated driver, or always be the one who needs one?",
-        "Only hang out in big groups, or only one-on-one?",
-        "Have a friend who always borrows, or a friend who always criticises?",
-        "Always be the host, or always be the last to leave?",
-        "Have a group chat that never stops, or one that's always silent?",
-        "Always get invited as a plus-one, or always have to bring your own?",
-        "Have everyone arrive two hours late, or everyone leave two hours early?",
-        "Always be the planner, or never be included in the plan?",
-        "Have one friend who tells everyone your business, or one who tells you everyone else's?",
-        "Always be the sober one, or always be the one who needs a ride home?",
-        "Have to make small talk at every event, or never speak to anyone new?",
-        "Always give a speech at weddings, or always have to dance alone?",
-        "Have every party be a surprise for you, or never be surprised again?",
-        "Attend weddings you don't care about, or miss weddings you love?",
-        "Always have to bring a gift, or never receive one?",
-        "Have friends who cancel last minute, or friends who show up early?",
-        "Always be the one who has to say no, or never be asked?",
-        "Only go to events with people you know, or only go to events where you know no one?",
-        "Always be the entertainer, or always be the quiet one in the corner?",
-        "Have one friend who's too honest, or one who never tells you anything?",
-        "Always be the one taking photos, or always be the one whose photo isn't taken?",
-
-        // Life and place (14)
-        "Live in Lagos with no car, or live in the village with no data?",
-        "Never leave Nigeria, or never come back?",
-        "Live where there's no electricity, or where there's no water?",
-        "Live in a house with no windows, or one with no doors?",
-        "Live next to a church, or next to a club?",
-        "Live somewhere it rains every day, or somewhere it never rains?",
-        "Live in a city that never sleeps, or a village where nothing happens?",
-        "Live with ten relatives, or live completely alone?",
-        "Live somewhere you can't understand the language, or somewhere everyone speaks yours?",
-        "Live with your parents forever, or never see them again?",
-        "Live near your in-laws, or on another continent from them?",
-        "Live where your ex lives, or where your ex's family lives?",
-        "Live somewhere without your favourite food, or somewhere without your favourite people?",
-        "Live in a house you can't afford, or one you can't stand?",
-
-        // Money and work (27)
-        "Work eighty hours a week for five years, or forty hours a week for forty years?",
-        "Have a boss who micromanages, or a boss who doesn't reply?",
-        "Have too much work with no breaks, or too little with no purpose?",
-        "Have a job you love that pays badly, or one you hate that pays well?",
-        "Work in an office with no windows, or at home with no desk?",
-        "Have a colleague who takes credit, or one who takes all the blame?",
-        "Always be on call, or never be called?",
-        "Have a salary that's public, or one that's secret?",
-        "Have a job that requires constant travel, or a job that keeps you in one place?",
-        "Work for a company that's dying, or one that's just been bought?",
-        "Have a boss who's your age, or one who could be your grandparent?",
-        "Get paid weekly in cash, or monthly by transfer?",
-        "Work with people who are all friends, or all strangers?",
-        "Have a job with no title, or too many?",
-        "Have to wear a uniform, or a suit, every day?",
-        "Have a job where you can't take leave, or one where you're forced to?",
-        "Work for a Nigerian company, or a foreign one?",
-        "Have too many meetings, or too few emails?",
-        "Have a job you can't leave, or one that might leave you?",
-        "Have a boss who ignores you, or one who overpraises you?",
-        "Have a job that pays in USD, or one that's fully remote?",
-        "Have a job that requires you to lie, or one that requires you to keep quiet?",
-        "Have a career that peaks at thirty, or one that peaks at sixty?",
-        "Have a job that pays you now, or one that pays you later?",
-        "Have a boss who calls at 10 p.m., or one who never calls?",
-        "Have a job that's exactly what you studied, or one completely unrelated?",
-        "Work with people who are always right, or ones who are never sure?",
-
-        // Love and relationships (12)
-        "Partner who's too honest, or partner who never says anything?",
-        "Partner who's always right, or partner who's never sure?",
-        "Partner who cooks badly but happily, or one who cooks well but hates it?",
-        "Partner who's jealous and shows it, or one who hides it?",
-        "Partner who wants to be with you all the time, or one who barely notices?",
-        "Partner who remembers everything, or one who forgets everything?",
-        "Partner who's too touchy in public, or one who won't touch you in private?",
-        "Partner who's always late, or always early?",
-        "Partner who's best friends with their ex, or won't speak to them?",
-        "Partner who earns more than you, or one who earns much less?",
-        "Partner who wants kids tomorrow, or never?",
-        "Partner who's too much like you, or too different?",
-
-        // Parenting (13)
-        "A child who never listens, or one who never speaks?",
-        "A child who's too quiet, or one who never stops talking?",
-        "A child who eats everything, or one who's picky?",
-        "A child who sleeps through everything, or one who never sleeps?",
-        "A child who's afraid of nothing, or one who's afraid of everything?",
-        "A child who looks like you but acts like your partner, or looks like your partner but acts like you?",
-        "A child who's smarter than you, or one who's slower?",
-        "A child who loves you too much, or one who barely needs you?",
-        "A child who wants to be like you, or one who wants to be nothing like you?",
-        "A child who tells you everything, or one who tells you nothing?",
-        "A child who's your best friend, or one who's your biggest critic?",
-        "A child who leaves home at eighteen, or one who never leaves?",
-        "A child who's exactly what you wanted, or one who surprises you?",
-
-        // Education and career (8)
-        "Study what you hate but pays, or what you love but doesn't?",
-        "Have a degree you can't use, or a skill with no degree?",
-        "Go to the best school in Nigeria, or an average one abroad?",
-        "Have a teacher who believes in you, or one who challenges you?",
-        "Learn by making mistakes, or by watching others?",
-        "Have a career with no upward move, or too much?",
-        "Be the smartest in the room, or the least?",
-        "Follow the path your parents chose, or the one you can't explain?",
-
-        // Big questions (50)
-        "Know how you die, or when?",
-        "Have one more year with someone you love, or never see them again?",
-        "Be remembered for something you didn't do, or forgotten for something you did?",
-        "Live with one big regret, or many small ones?",
-        "Have too much time, or too little?",
-        "Be right but alone, or wrong but together?",
-        "Know the exact day you'll die, or never know how it happens?",
-        "Live forever but watch everyone you love die, or die young and be remembered?",
-        "Be able to read minds but never turn it off, or read no one at all?",
-        "Have everyone know your worst secret, or never know anyone else's?",
-        "Be famous for something you hate, or unknown for something you love?",
-        "Have one great love and lose them, or many loves and keep none?",
-        "Always know when someone is lying, or never know when they're telling the truth?",
-        "Have your life be a cautionary tale, or an unremarkable one?",
-        "Be remembered by millions who never knew you, or by one person who did?",
-        "Have everything you want but no one to share it with, or nothing but someone beside you?",
-        "Live in a world with no pain but no pleasure, or one with both?",
-        "Know the meaning of life but be unable to share it, or never know at all?",
-        "Have your thoughts broadcast to everyone, or hear everyone else's?",
-        "Live your life again with the same mistakes, or a different life with different ones?",
-        "Remember everyone you've lost perfectly, or forget them entirely?",
-        "Fix one regret but lose the lesson, or keep the lesson and the regret?",
-        "Have a child who hates you, or no child at all?",
-        "See the future but be unable to change it, or change the past and lose the present?",
-        "Be loved for who you pretend to be, or disliked for who you are?",
-        "Have your dream job with no free time, or no job and all the time?",
-        "Live in eternal daylight, or eternal night?",
-        "Have one friend who truly knows you, or a hundred who don't?",
-        "Live a short life that mattered, or a long one that didn't?",
-        "End all suffering but lose your ability to feel joy, or keep your joy and let suffering continue?",
-        "Always be the person people turn to, or never be needed at all?",
-        "Be the villain in someone's story, or the hero in a story no one tells?",
-        "Have a voice that moves millions but no one close, or one heard only by someone who loves you?",
-        "Choose how you die, or have it chosen for you?",
-        "Live with certainty, or with doubt and the possibility of surprise?",
-        "Have a body that never ages but a mind that does, or the reverse?",
-        "Relive one perfect day forever, or never have a day worth reliving?",
-        "Have your life's work destroyed after you die, or preserved but forgotten?",
-        "Be forgotten by history but remembered by those you loved, or the reverse?",
-        "Have no secrets but nothing private, or all the privacy but no intimacy?",
-        "Be the last person on earth, or one of billions with no one who knows you?",
-        "Hold the cure to something deadly but be unable to share it, or no cure at all?",
-        "Live knowing you'll never be happy, or hoping you might be and being wrong?",
-        "Have your choices matter but be unable to predict them, or know everything and have no choices?",
-        "Die surrounded by people who love you, or alone doing something you love?",
-        "Start over but lose every memory, or keep them all and never move forward?",
-        "Be the smartest person in every room, or the kindest?",
-        "Have everyone listen to you but no one hear you, or no one listen but one person who truly hears?",
-        "Live in a world where everyone agrees, or one where no one does?",
-        "Know exactly how much time you have left, or have no idea but a full life?"
+        "I have pretended to be busy to avoid plans.",
+        "I have eaten someone else's food and denied it.",
+        "I have lied about my age.",
+        "I have ghosted someone and felt fine about it.",
+        "I have snooped through someone's phone.",
+        "I have said 'I love you' and didn't mean it.",
+        "I have laughed at someone's fall.",
+        "I have faked a laugh to end a conversation.",
+        "I have forgotten a friend's birthday.",
+        "I have used someone else's towel.",
+        "I have pretended to pray while actually sleeping.",
+        "I have cried in the bathroom at a party.",
+        "I have left someone on read for days.",
+        "I have lied about my salary.",
+        "I have lied about my relationship status.",
+        "I have told a secret I promised to keep.",
+        "I have pretended to enjoy a gift I hated.",
+        "I have skipped work or school and lied about it.",
+        "I have eaten a snack and hidden the wrapper.",
+        "I have blamed someone else for my mistake.",
+        "I have pretended to know a song I didn't.",
+        "I have claimed credit for something I didn't do.",
+        "I have cancelled plans and blamed traffic.",
+        "I have faked being asleep to avoid a call.",
+        "I have pretended not to see someone.",
+        "I have ignored a message on purpose.",
+        "I have made a fake account to check up on someone.",
+        "I have read someone's messages without permission.",
+        "I have pretended to be busy when I wasn't.",
+        "I have taken food from someone's plate without asking.",
+        "I have used someone else's Netflix account.",
+        "I have lied about having read a book.",
+        "I have lied about having seen a movie.",
+        "I have said 'I'm 5 minutes away' from my bed.",
+        "I have ordered something and lied about the price.",
+        "I have hidden a purchase from a partner.",
+        "I have eaten the last piece without offering.",
+        "I have pretended not to be hungry.",
+        "I have cried over food.",
+        "I have dropped food and eaten it anyway.",
+        "I have pretended to like someone I secretly disliked.",
+        "I have unfollowed someone and pretended it was a glitch.",
+        "I have blocked someone and unblocked them.",
+        "I have stalked my ex online.",
+        "I have rehearsed a breakup.",
+        "I have told a friend what they wanted to hear.",
+        "I have lied to make someone feel better.",
+        "I have lied to protect a friend.",
+        "I have covered for someone at work or school.",
+        "I have felt relief when someone else failed.",
+        "I have betrayed a friend's trust.",
+        "I have said 'I'll be there' and stayed home.",
+        "I have said 'let's do this again' without meaning it.",
+        "I have used someone for their car.",
+        "I have used someone for their connections.",
+        "I have flirted to get what I wanted.",
+        "I have taken credit for a group project.",
+        "I have let someone take the blame.",
+        "I have lied about my GPA or results.",
+        "I have lied about my job.",
+        "I have pretended to know how to do something.",
+        "I have gotten someone's name wrong and pretended I didn't.",
+        "I have talked badly about a friend and been nice to their face.",
+        "I have gossiped about a coworker.",
+        "I have faked an illness.",
+        "I have faked an injury.",
+        "I have faked a bad connection to hang up.",
+        "I have used a fake excuse to leave early.",
+        "I have lied to my parents.",
+        "I have lied to a teacher.",
+        "I have lied to a boss.",
+        "I have pretended to be sick for a free day off.",
+        "I have watched something without waiting for someone who asked me to.",
+        "I have spoiled a movie for someone.",
+        "I have opened someone else's mail.",
+        "I have listened in on a conversation.",
+        "I have read a diary.",
+        "I have snooped through someone's bank statement.",
+        "I have lied about my phone being dead.",
+        "I have lied about my credit card being declined.",
+        "I have lied about a payment.",
+        "I have taken credit for a compliment meant for someone else.",
+        "I have hidden a sibling's toy.",
+        "I have broken something and not told anyone.",
+        "I have broken something and blamed a pet.",
+        "I have spilled something and blamed the wind.",
+        "I have eaten food from the fridge that wasn't mine.",
+        "I have re-gifted a present.",
+        "I have donated a gift I hated.",
+        "I have pretended to like a book I hadn't read.",
+        "I have pretended to like a person to their face.",
+        "I have given a fake number.",
+        "I have left someone 'on delivered' on purpose.",
+        "I have started a rumor.",
+        "I have made someone look bad to save myself.",
+        "I have said 'no' and told a lie about why.",
+        "I have said 'yes' when I meant 'no.'",
+        "I have cried to win an argument.",
+        "I have used my looks to win an argument.",
+        "I have used silence to win an argument.",
+        "I have pretended to be okay with something that still bothers me.",
+        "I have held a grudge for years.",
+        "I have not said sorry when I should have.",
+        "I have said sorry without meaning it."
       ],
 
       hottakes: [
-        // RELATIONSHIPS (87)
-        "Should you tell your partner everything?",
-        "Is it okay to look through your partner's phone?",
-        "Is cheating ever forgivable?",
-        "Would you tell your friend their partner is cheating?",
-        "Should a couple live together before marriage?",
-        "Should a woman propose?",
-        "Should a man cry openly?",
-        "Is 40 too old to still be single?",
-        "Should a wife earn more than her husband?",
-        "Should couples keep separate bank accounts?",
-        "Should your partner know your salary?",
-        "Is it wrong to date someone for money?",
-        "Is it wrong to break up over money?",
-        "Should you stay friends with an ex?",
-        "Is it okay to date a friend's ex?",
-        "Would you forgive your friend for dating your ex?",
-        "Should you check your partner's location?",
-        "Is it okay to have close friends of the opposite sex when married?",
-        "Should your partner have access to your phone?",
-        "Should you post your partner on social media?",
-        "Is it wrong to keep your relationship off social media?",
-        "Should you tell your partner about your past relationships?",
-        "Is it wrong to have a backup plan in a relationship?",
-        "Should a couple share a phone password?",
-        "Is it okay to go through your partner's messages if you suspect something?",
-        "Should you forgive someone who cheated once?",
-        "Should a man pay for every date?",
-        "Should a woman pay on the first date?",
-        "Should you split bills 50/50?",
-        "Should whoever earns more pay more?",
-        "Should couples combine all their money?",
-        "Is it wrong to have a secret savings account?",
-        "Should you lend your partner money?",
-        "Should a man propose with a ring?",
-        "Should you marry for love or for stability?",
-        "Should you marry your first love?",
-        "Is it wrong to marry for money?",
-        "Should a wife keep her maiden name?",
-        "Should a woman keep working after having a baby?",
-        "Should a man be a stay-at-home dad?",
-        "Is a man who can't cook marriage material?",
-        "Should a woman cook for her husband every day?",
-        "Should a man cook for his wife every day?",
-        "Should chores be split equally?",
-        "Should couples argue in front of their children?",
-        "Should parents choose their child's spouse?",
-        "Is it wrong to put your spouse before your parents?",
-        "Is it okay to lie to protect someone's feelings?",
-        "Is it okay to lie to keep the peace?",
-        "Is it wrong to have a best friend of the opposite sex?",
-        "Is it wrong to have a best friend your partner dislikes?",
-        "Is it wrong to go on a trip without your partner?",
-        "Is it wrong to have a night out without your partner?",
-        "Should couples share everything?",
-        "Should couples have secrets?",
-        "Should couples have separate hobbies?",
-        "Is it okay to have a work spouse?",
-        "Is it wrong to date a coworker?",
-        "Is age just a number?",
-        "Is height important in a partner?",
-        "Is weight important in a partner?",
-        "Is tribe important in a partner?",
-        "Is education important in a partner?",
-        "Is ambition important in a partner?",
-        "Is kindness more important than ambition?",
-        "Is loyalty more important than chemistry?",
-        "Is chemistry more important than loyalty?",
-        "Is trust more important than love?",
-        "Is love more important than respect?",
-        "Should you marry for love or respect?",
-        "Should you marry for passion or peace?",
-        "Should you marry someone like you or someone different?",
-        "Should you marry rich or marry poor?",
-        "Should you marry a Nigerian or a foreigner?",
-        "Should you wait for someone who isn't ready?",
-        "Should you settle or keep looking?",
-        "Should you date someone who doesn't want marriage?",
-        "Should you stay friends with someone you've loved?",
-        "Should you confess feelings to a friend?",
-        "Should you play hard to get?",
-        "Should you date multiple people before committing?",
-        "Should you go back to an ex?",
-        "Should you confess a small crush to your partner?",
-        "Should you keep your relationship off the internet?",
-        "Should you tell your friends about your relationship problems?",
-        "Should you take advice from single friends about marriage?",
-        "Should you take advice from married friends about marriage?",
+        "Jollof rice is better than fried rice.",
+        "Suya is overrated.",
+        "Pounded yam is better than eba.",
+        "Afrobeats peaked in 2019.",
+        "Nollywood is underrated internationally.",
+        "Lagos is overrated.",
+        "Abuja is better than Lagos.",
+        "Eba is better than fufu.",
+        "Aso ebi should be illegal.",
+        "Nigerian weddings are too long.",
+        "Church services are too long.",
+        "Congratulatory messages on WhatsApp groups should be banned.",
+        "Afrobeats artists should stop chasing international collabs.",
+        "Street food is better than restaurant food.",
+        "Dating apps are ruining romance.",
+        "Nobody should marry before 30.",
+        "Wedding ceremonies are a waste of money.",
+        "Everyone should work a service job at least once.",
+        "Currency should be taught in schools.",
+        "African parents are too strict about career paths.",
+        "University is not for everyone.",
+        "Social media has made everyone fake.",
+        "Living with your parents past 25 is fine.",
+        "Staying in a job you hate is worse than quitting.",
+        "Owambe food is never as good as the hype.",
+        "Free Wi-Fi is worth more than free food.",
+        "Betting should be banned.",
+        "Nigerian musicians sing about nothing.",
+        "The 'African time' excuse should be retired.",
+        "Hustle culture is toxic.",
+        "5 million naira is not 'small money.'",
+        "The wealthy should pay more tax.",
+        "Working from home is better than working from the office.",
+        "Every adult should know how to cook at least five dishes.",
+        "Vegetables are overrated.",
+        "Spicy food is a personality trait.",
+        "Plantain is overrated.",
+        "Small chops are overrated.",
+        "Buffet jollof is always dry.",
+        "Pepper should be optional.",
+        "Everyone should live abroad for at least a year.",
+        "Bringing snacks to a party should be normalized.",
+        "Kids shouldn't have phones before 13.",
+        "Nobody should be on social media before 16.",
+        "It's okay to cut off family members.",
+        "It's okay to not want children.",
+        "It's okay to not want to marry.",
+        "It's okay to marry young.",
+        "Nigerian parents should not pick careers for their kids.",
+        "Everyone should go to therapy.",
+        "Church is not the only place to worship.",
+        "Religion and government should stay separate.",
+        "Nobody should discuss politics at dinner.",
+        "Football is overrated.",
+        "The NBA is better than football.",
+        "Soccer needs more scoring.",
+        "Referees are ruining football.",
+        "Video reviews should be banned.",
+        "Weddings should be limited to 50 people.",
+        "Birthdays are for kids.",
+        "Gifts are better than money.",
+        "Money is a better gift than an actual gift.",
+        "Cash gifts should be standard.",
+        "An engagement ring is a waste of money.",
+        "Big weddings cause debt.",
+        "Everyone should have a side hustle.",
+        "Hustle culture should be rebranded.",
+        "The internet is the new village square.",
+        "Nigerian parents send the best voice notes.",
+        "Nigerian chefs make the best food.",
+        "Every Nigerian should learn to cook.",
+        "Knowing how to haggle is a life skill.",
+        "Everyone should know how to swim.",
+        "Knowing how to drive a manual car is still important.",
+        "Owning a car is overrated in Lagos.",
+        "Traffic in Lagos is worse than in any other African city.",
+        "Everyone should visit another African country.",
+        "Burna Boy is a better performer than Wizkid.",
+        "Wizkid is a better artist than Davido.",
+        "Davido has the best Afrobeats catalog.",
+        "Tems is the best new artist of the decade.",
+        "Rema is underrated.",
+        "Asake's sound is already tired.",
+        "Old Nollywood is better than new Nollywood.",
+        "Nollywood should invest in sci-fi.",
+        "Nigerian comedy is underrated globally.",
+        "The Nigerian music industry needs better awards.",
+        "Nigerian artists rely too much on features.",
+        "Most Afrobeats songs are about the same three things.",
+        "Gospel music is the best Nigerian genre.",
+        "Highlife is due for a comeback.",
+        "Fuji music deserves global attention.",
+        "Traditional instruments should feature in modern Afrobeats.",
+        "Everyone should travel solo once.",
+        "The beach is overrated.",
+        "Snow is overrated.",
+        "Rainy season is the best season.",
+        "Hot weather is worse than cold weather.",
+        "Everyone should live alone at least once.",
+        "Learning to cook for yourself is essential.",
+        "Everyone should learn to swim before 30.",
+        "The 'looking for a job' struggle is universal.",
+        "The 9-to-5 model is broken.",
+        "Everyone should take a gap year."
+      ],
 
-        // REAL LIFE (100)
-        "Should you quit a job with no backup plan?",
-        "Is it wrong to leave a job without notice?",
-        "Should you be friends with your boss?",
-        "Is it wrong to job-hop every year?",
-        "Should you take a pay cut for a better role?",
-        "Should companies monitor employees' computers?",
-        "Should you always ask for a raise?",
-        "Is it wrong to lie on a CV?",
-        "Should you work during your leave?",
-        "Should you be available after work hours?",
-        "Is it wrong to take sick leave when you're not sick?",
-        "Should employers allow remote work?",
-        "Should you always agree with your boss?",
-        "Is it wrong to take credit for team work?",
-        "Should you use work time for personal things?",
-        "Should you work during holidays?",
-        "Is it wrong to leave a job without a goodbye?",
-        "Should you bring personal issues to work?",
-        "Should you lend money to family?",
-        "Is it wrong to charge family for a service?",
-        "Should you tell people your salary?",
-        "Should you split the bill equally?",
-        "Is it wrong to refuse to lend money?",
-        "Is it wrong to ask for money back?",
-        "Should parents charge adult children rent?",
-        "Should adult children pay for their parents?",
-        "Is it wrong to spend your last money on enjoyment?",
-        "Should you give money to beggars?",
-        "Should you give money to charity?",
-        "Should you tip in Nigeria?",
-        "Should you tip more when the service is good?",
-        "Should you tip less when the service is bad?",
-        "Should you complain when the service is bad?",
-        "Should you send food back at a restaurant?",
-        "Should you tell a friend hard truths?",
-        "Is it wrong to ghost a friend?",
-        "Should you lend money you can't afford to lose?",
-        "Should you tell a friend they're being scammed?",
-        "Is it okay to outgrow friends?",
-        "Should you keep friends who gossip about you?",
-        "Should you lend your car to a friend?",
-        "Should you help a friend with money every time?",
-        "Is it wrong to say no to a friend?",
-        "Should children support their parents financially?",
-        "Is it wrong to cut off toxic family?",
-        "Should parents choose their child's career?",
-        "Should parents spank their children?",
-        "Is it wrong to move out without your parents' blessing?",
-        "Should adult children live with their parents?",
-        "Is it wrong to keep family secrets?",
-        "Should siblings split inheritance equally?",
-        "Is it wrong to charge family rent?",
-        "Is it wrong to discipline another person's child?",
-        "Should you always respect elders?",
-        "Is it wrong to question tradition?",
-        "Should you keep your culture alive abroad?",
-        "Should you raise your kids bilingual?",
-        "Is it wrong to choose a career your family disapproves of?",
-        "Should religion be taught in schools?",
-        "Should parents share their children's photos online?",
-        "Should you always be on time?",
-        "Is it rude to answer a call at the table?",
-        "Is it rude to leave a party without saying goodbye?",
-        "Should you bring a gift when visiting?",
-        "Is it rude to show up unannounced?",
-        "Should guests bring their own drinks?",
-        "Should hosts provide takeaway?",
-        "Is it wrong to serve guests leftovers?",
-        "Should you cook a separate meal for picky guests?",
-        "Should you eat before guests arrive?",
-        "Should you eat the last piece of meat?",
-        "Should you take the last seat?",
-        "Should you finish everything on your plate?",
-        "Is it rude to refuse food you don't like?",
-        "Should you eat with your hands or a fork?",
-        "Is it wrong to ask for a doggy bag?",
-        "Should you feed visitors before yourself?",
-        "Is it wrong to drink during a meal with guests?",
-        "Should you post your life online?",
-        "Is it wrong to check someone's social media?",
-        "Should you answer messages immediately?",
-        "Is it rude to leave someone on read?",
-        "Should you tell people your location?",
-        "Is it wrong to take photos of strangers?",
-        "Should you unfollow people you disagree with?",
-        "Is it wrong to fake your life online?",
-        "Should you friend your boss on social media?",
-        "Is it wrong to post about your job?",
-        "Should you always tell the truth?",
-        "Is it okay to hold a grudge?",
-        "Should you always be the bigger person?",
-        "Is it wrong to be ambitious?",
-        "Should you care what people think?",
-        "Is it okay to be selfish sometimes?",
-        "Should you always help strangers?",
-        "Is it wrong to put yourself first?",
-        "Should you buy a house before you buy a car?",
-        "Should you travel before you settle down?"
+      whatdoyoudo: [
+        "If your friend borrowed money and vanished, what do you do?",
+        "If you caught your friend's partner cheating, what do you do?",
+        "If you won the lottery today, what do you do first?",
+        "If you had one week to live, what do you do?",
+        "If you could switch lives with anyone in this room, who and why?",
+        "If you found out your best friend lied about something big, what do you do?",
+        "If you got fired today, what do you do?",
+        "If you had to move to another country tomorrow, where and why?",
+        "If you had to give away all your belongings except three, what do you keep?",
+        "If you had to relive one year of your life, which year and why?",
+        "If you could only eat one meal forever, what would it be?",
+        "If you could change one thing about your childhood, what would it be?",
+        "If you could only keep five apps on your phone, which ones?",
+        "If you had 24 hours to spend with anyone from history, who and why?",
+        "If you had to give up your phone or your friends for a month, which do you choose?",
+        "If you had to survive a week without electricity, what do you do?",
+        "If you had to choose between love and money, which?",
+        "If you could time-travel but only once, where do you go?",
+        "If you had to tell your younger self one thing, what is it?",
+        "If you could erase one memory, which one?",
+        "If you could keep only one photo on your phone, which one?",
+        "If you could start over in a different city, which city?",
+        "If you had one superpower but had to use it for good only, which?",
+        "If you had to give a TED Talk tomorrow, what is the topic?",
+        "If you could be famous for one thing, what would it be?",
+        "If you could only speak in proverbs for a week, how would it go?",
+        "If you had to choose one food for the rest of your life, what?",
+        "If you had to spend one year alone, how would you spend it?",
+        "If you had to give away 10% of your salary, where does it go?",
+        "If you had to work for free for one year, what would you do?",
+        "If you could change one law, what law?",
+        "If you could only listen to one artist forever, who?",
+        "If you had to be a villain in a Nigerian movie, what would your role be?",
+        "If you had to be a hero in a Nigerian movie, what would your role be?",
+        "If you could only read one book forever, which?",
+        "If you could only watch one show forever, which?",
+        "If you had to switch your career tomorrow, what would you do?",
+        "If you could only date one type of person forever, what type?",
+        "If you could only be friends with one person in this room, who?",
+        "If you could only keep one childhood memory, which?",
+        "If you could only change one thing about Nigeria, what?",
+        "If you could only change one thing about yourself, what?",
+        "If you could only change one thing about this group, what?",
+        "If you had to explain your family in 30 seconds, what would you say?",
+        "If you had to explain your job to a five-year-old, what would you say?",
+        "If you had to explain your relationship to a stranger, what would you say?",
+        "If you had to explain your faith to a stranger, what would you say?",
+        "If you had to explain your fears to a stranger, what would you say?",
+        "If you had to explain your dreams to a stranger, what would you say?",
+        "If you had to explain this friendship group to a stranger, what would you say?"
+      ],
+
+      wouldyourather: [
+        "Would you rather have free suya for a year or free data for a year?",
+        "Would you rather be famous for a fail or rich but unknown?",
+        "Would you rather fight one agbero or argue with three Nigerian aunties?",
+        "Would you rather have a personal chef or a personal driver?",
+        "Would you rather have a personal generator or a personal borehole?",
+        "Would you rather eat only eba and egusi for a month or only bread and butter?",
+        "Would you rather have a friend who always borrows money or one who always tells the brutal truth?",
+        "Would you rather have your group chat leaked or your search history projected?",
+        "Would you rather be the funniest in the room or the richest?",
+        "Would you rather be a danfo driver for a day or a keke driver for a day?",
+        "Would you rather have a conversation with your village people or your landlord?",
+        "Would you rather be stuck in a bus with a crying baby or a preacher?",
+        "Would you rather have a permanent supply of puff-puff or akara?",
+        "Would you rather eat garri with no sugar or rice with no stew?",
+        "Would you rather have free transport or free food for a year?",
+        "Would you rather have an unlimited data plan or an unlimited food plan?",
+        "Would you rather have a personal barber or a personal tailor?",
+        "Would you rather have a weekend in Dubai or a month in Cape Town?",
+        "Would you rather date someone famous or someone mysterious?",
+        "Would you rather have a dog that speaks or a cat that flies?",
+        "Would you rather always be 10 minutes late or 20 minutes early?",
+        "Would you rather always be hot or always be cold?",
+        "Would you rather live without music or without movies?",
+        "Would you rather live without your phone or your friends?",
+        "Would you rather be a great cook or a great dancer?",
+        "Would you rather be able to fly or be invisible?",
+        "Would you rather read minds or see the future?",
+        "Would you rather have a personal chef or a personal masseuse?",
+        "Would you rather have one true friend or 1,000 acquaintances?",
+        "Would you rather be great at one thing or good at many?",
+        "Would you rather live in Lagos or Abuja?",
+        "Would you rather live in Nigeria or abroad?",
+        "Would you rather be married young or married old?",
+        "Would you rather have many children or none?",
+        "Would you rather have your dream job or your dream partner?",
+        "Would you rather be a millionaire in naira or a millionaire in dollars?",
+        "Would you rather have a small home in Lagos or a big home in the village?",
+        "Would you rather have a private island or a private jet?",
+        "Would you rather have an arranged marriage or stay single?",
+        "Would you rather be in a long-distance relationship or single?",
+        "Would you rather have a traditional wedding or a white wedding?",
+        "Would you rather have a big wedding or a small one?",
+        "Would you rather go to a party alone or host one alone?",
+        "Would you rather be a big fish in a small pond or a small fish in a big pond?",
+        "Would you rather be loved or respected?",
+        "Would you rather be feared or admired?",
+        "Would you rather be lucky or talented?",
+        "Would you rather be smart or kind?",
+        "Would you rather be the eldest child or the youngest?",
+        "Would you rather be an only child or have many siblings?"
+      ],
+
+      whoinroom: [
+        "Who in this room is most likely to become a millionaire?",
+        "Who in this room is most likely to become a politician?",
+        "Who in this room is most likely to be famous?",
+        "Who in this room is most likely to get married first?",
+        "Who in this room is most likely to get married last?",
+        "Who in this room is most likely to stay single forever?",
+        "Who in this room is most likely to travel the world?",
+        "Who in this room is most likely to become a pastor?",
+        "Who in this room is most likely to become a teacher?",
+        "Who in this room is most likely to become a doctor?",
+        "Who in this room is most likely to become a lawyer?",
+        "Who in this room is most likely to become a chef?",
+        "Who in this room is most likely to become an actor?",
+        "Who in this room is most likely to become a musician?",
+        "Who in this room is most likely to become a CEO?",
+        "Who in this room is most likely to open a restaurant?",
+        "Who in this room is most likely to write a book?",
+        "Who in this room is most likely to start a charity?",
+        "Who in this room is most likely to go viral?",
+        "Who in this room is most likely to become a meme?",
+        "Who in this room is most likely to be on reality TV?",
+        "Who in this room is most likely to win a Grammy?",
+        "Who in this room is most likely to win an Oscar?",
+        "Who in this room is most likely to win a Nobel Prize?",
+        "Who in this room is most likely to become a millionaire before 30?",
+        "Who in this room is most likely to buy their parents a house?",
+        "Who in this room is most likely to own a private jet?",
+        "Who in this room is most likely to travel to space?",
+        "Who in this room is most likely to run for president?",
+        "Who in this room is most likely to become a football agent?",
+        "Who in this room is most likely to become a fashion designer?",
+        "Who in this room is most likely to become a barber?",
+        "Who in this room is most likely to become a makeup artist?",
+        "Who in this room is most likely to become a photographer?",
+        "Who in this room is most likely to become a DJ?",
+        "Who in this room is most likely to become a stand-up comedian?",
+        "Who in this room is most likely to become a wedding planner?",
+        "Who in this room is most likely to become a travel blogger?",
+        "Who in this room is most likely to become a food blogger?",
+        "Who in this room is most likely to become a YouTuber?",
+        "Who in this room is most likely to become a TikTok star?",
+        "Who in this room is most likely to become an influencer?",
+        "Who in this room is most likely to open a church?",
+        "Who in this room is most likely to go into politics?",
+        "Who in this room is most likely to be the group's best cook?",
+        "Who in this room is most likely to be the group's best dresser?",
+        "Who in this room is most likely to be the group's best dancer?",
+        "Who in this room is most likely to be the group's best singer?",
+        "Who in this room is most likely to be the group's best listener?",
+        "Who in this room is most likely to be the group's best advice-giver?"
       ]
     };
 
     /* =========================================================
-       2. CONFIG
-       ========================================================= */
-
-    /* =========================================================
-       2. DECK SOURCES
-       Maps each deck key to one or more RAW arrays.
-       Used by buildQueue() and deckCount() to support merged decks.
+       2. DECK REGISTRY
        ========================================================= */
 
     const RAW_SOURCES = {
-      banter: ["naija", "friends"],
+      naija: ["naija"],
+      friends: ["friends"],
       realtalk: ["realtalk"],
       doam: ["doam"],
-      charades: ["charades", "biblec"],
-      trivia: ["bibleq", "riddles"],
-      // CHANGED: Merged thisorthat into hottakes
-      hottakes: ["hottakes", "thisorthat"],
-      // CHANGED: Merged confessions into nhie
-      nhie: ["nhie", "confessions"]
+      charades: ["charades"],
+      songassoc: ["songassoc"],
+      trivia: ["bibleq"],
+      biblec: ["biblec"],
+      nhie: ["nhie"],
+      confessions: ["confessions"],
+      hottakes: ["hottakes"],
+      whatdoyoudo: ["whatdoyoudo"],
+      wouldyourather: ["wouldyourather"],
+      whoinroom: ["whoinroom"]
     };
 
     const DECKS = {
-      banter: { label: "Banter", emoji: "🍿", color: "#8B5CF6" },
-      realtalk: { label: "Heart to Heart", emoji: "💗", color: "#EC4899" },
-      doam: { label: "Easy or No Chance", emoji: "🔥", color: "#EF4444" },
-      charades: { label: "Charades", emoji: "🎭", color: "#14B8A6" },
-      trivia: { label: "Bible Trivia & Riddles", emoji: "✝️", color: "#D97706" },
-      hottakes: { label: "Hot Takes & Dilemmas", emoji: "🔥", color: "#F97316" },
-      // CHANGED: Combined scoring and mature flags
-      nhie: { label: "Never Have I Ever & Confessions", emoji: "🫣", color: "#3B82F6", scoring: true, startScore: 5, mature: true }
+      naija: { label: "Naija Banter", emoji: "🇳🇬", color: "#FF7A5C", mature: false },
+      friends: { label: "Friendship", emoji: "🫂", color: "#8B5CF6", mature: false },
+      realtalk: { label: "Real Talk", emoji: "💬", color: "#14B8A6", mature: false },
+      doam: { label: "Do or AM", emoji: "🎲", color: "#EC4899", mature: true },
+      charades: { label: "Charades", emoji: "🎭", color: "#14B8A6", mature: false, timer: 60 },
+      songassoc: { label: "Song Association", emoji: "🎵", color: "#10B981", mature: false, timer: 30 },
+      trivia: { label: "Bible Trivia & Riddles", emoji: "✝️", color: "#D97706", mature: false, timer: 20, scoring: true },
+      biblec: { label: "Bible Charades", emoji: "📖", color: "#D97706", mature: false },
+      nhie: { label: "Never Have I Ever", emoji: "🙊", color: "#EC4899", mature: true },
+      confessions: { label: "Confessions", emoji: "🤫", color: "#EF4444", mature: true },
+      hottakes: { label: "Hot Takes", emoji: "🔥", color: "#F59E0B", mature: false },
+      whatdoyoudo: { label: "What Do You Do?", emoji: "🤔", color: "#10B981", mature: false },
+      wouldyourather: { label: "Would You Rather", emoji: "🤷", color: "#8B5CF6", mature: false },
+      whoinroom: { label: "Who In This Room", emoji: "👀", color: "#EC4899", mature: false }
     };
 
     const FILTERS = [
       { key: "all", label: "🎲 Classic Mix", short: "Classic Mix" },
-      { key: "banter", label: "🍿 Banter", short: "Banter" },
-      { key: "realtalk", label: "💗 Heart to Heart", short: "Heart to Heart" },
-      { key: "doam", label: "🔥 Easy or No Chance", short: "Easy or No Chance" },
+      { key: "banter", label: "🇳🇬 Banter", short: "Banter" },
+      { key: "realtalk", label: "💬 Real Talk", short: "Real Talk" },
+      { key: "doam", label: "🎲 Do or AM", short: "Do or AM" },
       { key: "charades", label: "🎭 Charades", short: "Charades" },
-      { key: "trivia", label: "✝️ Bible Trivia & Riddles", short: "Bible Trivia & Riddles" },
-      { key: "hottakes", label: "🔥 Hot Takes & Dilemmas", short: "Hot Takes & Dilemmas" },
-      { key: "nhie", label: "🫣 NHIE & Confessions", short: "NHIE & Confessions", mature: true }
+      { key: "songassoc", label: "🎵 Song Association", short: "Song Association" },
+      { key: "trivia", label: "✝️ Trivia", short: "Trivia" },
+      { key: "biblec", label: "📖 Bible Charades", short: "Bible Charades" },
+      { key: "nhie", label: "🙊 Never Have I Ever", short: "NHIE" },
+      { key: "confessions", label: "🤫 Confessions", short: "Confessions" },
+      { key: "hottakes", label: "🔥 Hot Takes", short: "Hot Takes" },
+      { key: "whatdoyoudo", label: "🤔 What Do You Do?", short: "What Do You Do?" },
+      { key: "wouldyourather", label: "🤷 Would You Rather", short: "WYR" },
+      { key: "whoinroom", label: "👀 Who In This Room", short: "Who In This Room" }
     ];
 
-    const RANDOM_MIX_EXCLUDE = ["charades", "realtalk", "nhie", "confessions"];
+    const RANDOM_MIX_EXCLUDE = ["charades", "realtalk", "nhie", "confessions", "songassoc"];
 
-    const STORAGE_KEY = "hangoutCards.v1";
-    const INTRO_KEY = "hangoutCards.introSeen";
-    const THEME_KEY = "hangoutCards.theme";
-    const CLIENT_ID_KEY = "hangoutCards.clientId";
-    const GUEST_NAME_KEY = "hangoutCards.guestName";
-    const PEER_PREFIX = "hangout-";
-    const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    function deckCount(deckKey) {
+      if (deckKey === "all") {
+        return Object.keys(DECKS)
+          .filter(k => !RANDOM_MIX_EXCLUDE.includes(k))
+          .reduce((n, k) => n + deckCount(k), 0);
+      }
+      if (deckKey === "banter") return RAW.naija.length + RAW.friends.length;
+      if (deckKey === "trivia") return RAW.bibleq.length;
+      return (RAW_SOURCES[deckKey] || []).reduce((n, srcKey) => n + RAW[srcKey].length, 0);
+    }
 
-    /* =========================================================
-       3. DOM
-       ========================================================= */
-
-    const cardEl = document.getElementById("card");
-    const tagEl = document.getElementById("tag");
-    const qEl = document.getElementById("question");
-    const hintText = document.getElementById("hintText");
-    const revealBlock = document.getElementById("revealBlock");
-    const voteStatus = document.getElementById("voteStatus");
-    const hintRevealRow = document.getElementById("hintRevealRow");
-    const hintBtn = document.getElementById("hintBtn");
-    const revealBtn = document.getElementById("revealBtn");
-    const skipCardBtn = document.getElementById("skipCardBtn");
-    const choices = document.getElementById("choices");
-    const scoringChoices = document.getElementById("scoringChoices");
-    const controls = document.getElementById("controls");
-    const waiting = document.getElementById("waitingNote");
-    const nextBtn = document.getElementById("nextBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const leaderBtn = document.getElementById("leaderBtn");
-    const doBtn = document.getElementById("doBtn");
-    const leaveBtn = document.getElementById("leaveBtn");
-    const haveBtn = document.getElementById("haveBtn");
-    const haventBtn = document.getElementById("haventBtn");
-    const chipsEl = document.getElementById("chips");
-    const statsEl = document.getElementById("stats");
-    const toastEl = document.getElementById("toast");
-    const gear = document.getElementById("gear");
-    const settings = document.getElementById("settings");
-    const nameInput = document.getElementById("nameInput");
-    const soundChk = document.getElementById("soundChk");
-    const partyBtn = document.getElementById("partyBtn");
-    const rolePill = document.getElementById("rolePill");
-    const overlay = document.getElementById("overlay");
-    const modal = document.getElementById("modal");
-    const helpBtn = document.getElementById("helpBtn");
-    const helpLink = document.getElementById("helpLink");
-    const themeBtn = document.getElementById("themeBtn");
-
-    const gameSelect = document.getElementById("gameSelect");
-    const gameSelectEmoji = document.getElementById("gameSelectEmoji");
-    const gameSelectLabel = document.getElementById("gameSelectLabel");
-    const deckSheet = document.getElementById("deckSheet");
-    const deckSheetBackdrop = document.getElementById("deckSheetBackdrop");
-    const deckSheetClose = document.getElementById("deckSheetClose");
-    const deckSheetList = document.getElementById("deckSheetList");
-
-    const introOverlay = document.getElementById("introOverlay");
-    const introCard = document.getElementById("introCard");
-    const introEmoji = document.getElementById("introEmoji");
-    const introTitle = document.getElementById("introTitle");
-    const introBody = document.getElementById("introBody");
-    const introDots = document.getElementById("introDots");
-    const introBack = document.getElementById("introBack");
-    const introNext = document.getElementById("introNext");
-    const introTip = document.getElementById("introTip");
-
-    const endGameBtn = document.getElementById("endGameBtn");
-    const guessInput = document.getElementById("guessInput");
-    const submitGuessBtn = document.getElementById("submitGuessBtn");
-    const triviaActions = document.getElementById("triviaActions");
-    const triviaFeed = document.getElementById("triviaFeed");
-    const triviaFeedList = document.getElementById("triviaFeedList");
+    const GRAND_TOTAL = Object.keys(DECKS).reduce((n, k) => n + deckCount(k), 0);
 
     /* =========================================================
-       4. STATE
+       3. STATE
        ========================================================= */
 
     const state = {
@@ -4008,47 +3691,292 @@
       drawn: 0,
       didCount: 0,
       leaveCount: 0,
+      voters: [{ id: "you", name: "You", voted: false, vote: null, score: 5, guess: null, guessTime: null, guessAwarded: false }],
       guests: [],
-      voters: [{ id: "you", name: "You", score: 5, voted: false, vote: null, guess: null }],
-      votePhase: "voting",
-      isScoring: false,
+      votePhase: "voting",     // "voting" | "revealed"
       actionLocked: false,
-      gameOver: false // NEW
+      gameOver: false,
+      isScoring: false
     };
 
-
-    let role = "solo";
+    let role = "solo";          // "solo" | "host" | "guest"
     let roomCode = "";
-    let partyName = "";
-    let remoteRemaining = null;
-    let revealed = false;
-    let myVoted = false;
-    let myGuess = null;          // NEW
-    let lastSeenDrawn = -1;
-    let lastSeenCardKey = "";
-    let cardStartTime = 0;
-
-    let soundOn = true;
     let peer = null;
     let hostConn = null;
     let guestConns = [];
+    let partyName = "";
+    let revealed = false;
+    let hintRevealed = false;
+    let soundOn = true;
+    let myVoted = false;
+    let myGuess = null;
+    let cardStartTime = 0;
+    let remoteRemaining = null;
+    let lastSeenDrawn = -1;
+    let lastSeenCardKey = "";
 
-    let introIndex = 0;
-    let deckSheetOpen = false;
+    /* Timer state */
+    let timerInterval = null;
+    let timerEndsAt = 0;
+    let timerDuration = 0;
 
-    let clientId = "";
-    try {
-      clientId = localStorage.getItem(CLIENT_ID_KEY) || "";
-      if (!clientId) {
-        clientId = "c" + Math.random().toString(36).slice(2, 10);
-        localStorage.setItem(CLIENT_ID_KEY, clientId);
+    const clientId = (function () {
+      try {
+        let id = localStorage.getItem("hangoutCards.clientId");
+        if (!id) { id = "c" + Math.random().toString(36).slice(2, 10); localStorage.setItem("hangoutCards.clientId", id); }
+        return id;
+      } catch (e) { return "c" + Math.random().toString(36).slice(2, 10); }
+    })();
+
+    /* =========================================================
+       4. DOM REFS
+       ========================================================= */
+
+    const cardEl = document.getElementById("card");
+    const tagEl = document.getElementById("tag");
+    const questionEl = document.getElementById("question");
+    const hintText = document.getElementById("hintText");
+    const revealBlock = document.getElementById("revealBlock");
+    const hintRevealRow = document.getElementById("hintRevealRow");
+    const choices = document.getElementById("choices");
+    const scoringChoices = document.getElementById("scoringChoices");
+    const voteStatus = document.getElementById("voteStatus");
+    const controls = document.getElementById("controls");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const leaderBtn = document.getElementById("leaderBtn");
+    const endGameBtn = document.getElementById("endGameBtn");
+    const doBtn = document.getElementById("doBtn");
+    const leaveBtn = document.getElementById("leaveBtn");
+    const hintBtn = document.getElementById("hintBtn");
+    const revealBtn = document.getElementById("revealBtn");
+    const skipCardBtn = document.getElementById("skipCardBtn");
+    const haveBtn = document.getElementById("haveBtn");
+    const haventBtn = document.getElementById("haventBtn");
+    const waiting = document.getElementById("waitingNote");
+    const statsEl = document.getElementById("stats");
+    const toastEl = document.getElementById("toast");
+    const overlay = document.getElementById("overlay");
+    const modal = document.getElementById("modal");
+    const rolePill = document.getElementById("rolePill");
+    const themeBtn = document.getElementById("themeBtn");
+    const helpBtn = document.getElementById("helpBtn");
+    const helpLink = document.getElementById("helpLink");
+    const partyBtn = document.getElementById("partyBtn");
+    const gear = document.getElementById("gear");
+    const settings = document.getElementById("settings");
+    const nameInput = document.getElementById("nameInput");
+    const soundChk = document.getElementById("soundChk");
+    const chipsEl = document.getElementById("chips");
+    const gameSelect = document.getElementById("gameSelect");
+    const gameSelectEmoji = document.getElementById("gameSelectEmoji");
+    const gameSelectLabel = document.getElementById("gameSelectLabel");
+    const deckSheet = document.getElementById("deckSheet");
+    const deckSheetList = document.getElementById("deckSheetList");
+    const deckSheetBackdrop = document.getElementById("deckSheetBackdrop");
+    const deckSheetClose = document.getElementById("deckSheetClose");
+    const introOverlay = document.getElementById("introOverlay");
+    const introCard = document.getElementById("introCard");
+    const introEmoji = document.getElementById("introEmoji");
+    const introTitle = document.getElementById("introTitle");
+    const introBody = document.getElementById("introBody");
+    const introDots = document.getElementById("introDots");
+    const introBack = document.getElementById("introBack");
+    const introNext = document.getElementById("introNext");
+    const introTip = document.getElementById("introTip");
+    const triviaActions = document.getElementById("triviaActions");
+    const triviaFeed = document.getElementById("triviaFeed");
+    const triviaFeedList = document.getElementById("triviaFeedList");
+    const guessInput = document.getElementById("guessInput");
+    const submitGuessBtn = document.getElementById("submitGuessBtn");
+    const timerEl = document.getElementById("timer");
+    const timerFill = document.getElementById("timerFill");
+    const timerText = document.getElementById("timerText");
+
+    /* =========================================================
+       5. AUDIO
+       ========================================================= */
+
+    let audioCtx = null;
+
+    function tone(freq, dur) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = freq;
+        g.gain.value = 0.08;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        o.stop(audioCtx.currentTime + dur);
+      } catch (e) { }
+    }
+    function cardSound() { tone(660, 0.08); setTimeout(() => tone(880, 0.06), 60); }
+    function skipSound() { tone(330, 0.08); }
+    function revealSound() { tone(440, 0.1); setTimeout(() => tone(660, 0.1), 100); setTimeout(() => tone(880, 0.15), 200); }
+
+    /* =========================================================
+       6. CONFETTI
+       ========================================================= */
+
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    function burst(count) {
+      const colors = ["#FF7A5C", "#8B5CF6", "#14B8A6", "#F59E0B", "#EC4899"];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -Math.random() * 12 - 4,
+          size: Math.random() * 7 + 3,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.3
+        });
       }
-    } catch (e) {
-      clientId = "c" + Math.random().toString(36).slice(2, 10);
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.life > 0);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.35;
+        p.life -= 0.012;
+        p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+        ctx.restore();
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    /* =========================================================
+       7. TOAST
+       ========================================================= */
+
+    let toastTimer = null;
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
     }
 
     /* =========================================================
-       5. HELPERS
+       8. THEME
+       ========================================================= */
+
+    function loadTheme() {
+      let t = "auto";
+      try { t = localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { }
+      applyTheme(t);
+    }
+    function applyTheme(t) {
+      const effective = t === "auto"
+        ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+        : t;
+      document.documentElement.dataset.theme = effective;
+      themeBtn.textContent = effective === "dark" ? "🌙" : "☀️";
+      try { localStorage.setItem(THEME_KEY, t); } catch (e) { }
+    }
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme(cur);
+      tone(700, 0.06);
+    });
+
+    /* =========================================================
+       9. TIMER SYSTEM  (NEW)
+       ========================================================= */
+
+    function stopTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      timerEndsAt = 0;
+      timerDuration = 0;
+      if (timerEl) timerEl.hidden = true;
+      if (timerEl) timerEl.classList.remove("low");
+    }
+
+    function startCardTimer(item) {
+      const deck = item && DECKS[item.deck];
+      if (!deck || !deck.timer || state.gameOver) { stopTimer(); return; }
+      startTimerWithRemaining(deck.timer * 1000, deck.timer * 1000);
+    }
+
+    function startTimerWithRemaining(ms, totalMs) {
+      stopTimer();
+      timerDuration = totalMs || ms;
+      if (ms <= 0) {
+        timerEl.hidden = false;
+        timerFill.style.width = "0%";
+        timerText.textContent = "0s";
+        timerEl.classList.add("low");
+        onTimerExpire();
+        return;
+      }
+      timerEndsAt = Date.now() + ms;
+      timerEl.hidden = false;
+      updateTimerDisplay();
+      timerInterval = setInterval(tickTimer, 100);
+    }
+
+    function tickTimer() {
+      if (Date.now() >= timerEndsAt) {
+        timerFill.style.width = "0%";
+        timerText.textContent = "0s";
+        timerEl.classList.add("low");
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        onTimerExpire();
+        return;
+      }
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      const remaining = Math.max(0, timerEndsAt - Date.now());
+      const pct = Math.max(0, Math.min(100, (remaining / timerDuration) * 100));
+      timerFill.style.width = pct + "%";
+      const secs = Math.ceil(remaining / 1000);
+      timerText.textContent = secs + "s";
+      timerEl.classList.toggle("low", secs <= 5);
+    }
+
+    function onTimerExpire() {
+      if (!state.current || state.gameOver) { stopTimer(); return; }
+
+      if (state.current.deck === "trivia" && state.current.answer && !revealed && role !== "guest") {
+        toast("Time's up! ⏰ Revealing…");
+        revealAnswer();
+        return;
+      }
+      toast("Time's up! ⏰");
+      skipSound();
+    }
+
+    /* =========================================================
+       10. QUEUE / DRAW
        ========================================================= */
 
     function shuffle(arr) {
@@ -4060,1051 +3988,301 @@
       return a;
     }
 
-    function hasNameSet() {
-      return !!(partyName || "").trim();
-    }
-
     function personalize(text) {
-      const n = (partyName || "").trim();
-      if (!n) return text;
-      return text.replace(/the birthday celebrant/gi, n).replace(/birthday celebrant/gi, n);
+      const name = (partyName || "").trim();
+      if (!name) return text;
+      return text.replace(/birthday celebrant/gi, name);
     }
-
-    function normalizeItem(raw, deck) {
-      if (typeof raw === "string") {
-        const isCharade = deck === "charades";
-        return { deck, text: raw, kind: isCharade ? "charade" : "plain" };
-      }
-      return {
-        deck,
-        text: raw.text,
-        answer: raw.answer,
-        hint: raw.hint,
-        kind: raw.kind || (raw.answer ? "question" : "plain")
-      };
-    }
-
-    function deckCount(key) {
-      function countRaw(rk) {
-        return (RAW[rk] || []).length;
-      }
-      if (key === "all") {
-        return Object.keys(DECKS)
-          .filter(k => !RANDOM_MIX_EXCLUDE.includes(k))
-          .reduce((sum, k) => {
-            const rawKeys = RAW_SOURCES[k] || [k];
-            return sum + rawKeys.reduce((s, rk) => s + countRaw(rk), 0);
-          }, 0);
-      }
-      const rawKeys = RAW_SOURCES[key] || [key];
-      return rawKeys.reduce((sum, rk) => sum + countRaw(rk), 0);
-    }
-
-    let toastTimer = null;
-    function toast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
-    }
-
-    /* ---- Sound ---- */
-    let audioCtx = null;
-    function tone(freq, dur = 0.08, type = "triangle", gain = 0.05) {
-      if (!soundOn) return;
-      try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        g.gain.setValueAtTime(gain, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-        osc.connect(g); g.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + dur);
-      } catch (e) { }
-    }
-    function cardSound() { tone(520, 0.06, "triangle", 0.045); setTimeout(() => tone(780, 0.09, "triangle", 0.04), 55); }
-    function doSound() { tone(660, 0.07); setTimeout(() => tone(990, 0.12), 70); }
-    function skipSound() { tone(300, 0.12, "sine", 0.05); }
-    function hintSound() { tone(880, 0.06); setTimeout(() => tone(660, 0.09), 50); }
-    function revealSound() { tone(500, 0.08); setTimeout(() => tone(700, 0.08), 70); setTimeout(() => tone(950, 0.12), 140); }
-
-    /* ---- Confetti ---- */
-    const cv = document.getElementById("confetti");
-    const cx = cv.getContext("2d");
-    let particles = [];
-    let rafId = null;
-    const CONFETTI_COLORS = ["#FF7A5C", "#8B5CF6", "#14B8A6", "#F59E0B", "#EC4899", "#3B82F6"];
-
-    function fitCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = window.innerWidth * dpr;
-      cv.height = window.innerHeight * dpr;
-      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener("resize", fitCanvas);
-    fitCanvas();
-
-    function burst(n = 40, x = window.innerWidth / 2, y = window.innerHeight * 0.32) {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      for (let i = 0; i < n; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 4 + Math.random() * 9;
-        particles.push({
-          x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4,
-          g: 0.26 + Math.random() * 0.22, w: 5 + Math.random() * 7, h: 8 + Math.random() * 10,
-          rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.42,
-          c: CONFETTI_COLORS[(Math.random() * CONFETTI_COLORS.length) | 0],
-          life: 70 + Math.random() * 40
-        });
-      }
-      if (!rafId) rafId = requestAnimationFrame(tickConfetti);
-    }
-
-    function tickConfetti() {
-      cx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      particles = particles.filter(p => p.life > 0 && p.y < window.innerHeight + 80);
-      for (const p of particles) {
-        p.vy += p.g; p.vx *= 0.995; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life--;
-        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
-        cx.globalAlpha = Math.min(1, p.life / 30); cx.fillStyle = p.c;
-        cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore();
-      }
-      if (particles.length) rafId = requestAnimationFrame(tickConfetti);
-      else { rafId = null; cx.clearRect(0, 0, window.innerWidth, window.innerHeight); }
-    }
-
-    function cleanString(str) {
-      if (!str) return "";
-      return str
-        .toLowerCase()
-        // Remove punctuation
-        .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "")
-        // Remove articles and pronouns (the, a, an, he, she, it, they, his, her, etc)
-        .replace(/\b(the|a|an|he|she|it|they|his|her|him|them|who)\b/g, "")
-        // Remove extra spaces
-        .replace(/\s{2,}/g, " ")
-        .trim();
-    }
-
-    function isCorrectGuess(guess, answer) {
-      const g = cleanString(guess);
-      const a = cleanString(answer);
-      if (!g || !a) return false;
-
-      // Exact
-      if (g === a) return true;
-
-      // Numeric equivalence — "12" vs "Twelve", "6" vs "six"
-      const WORDS = {
-        one: "1", two: "2", three: "3", four: "4", five: "5",
-        six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
-        eleven: "11", twelve: "12", forty: "40", fifty: "50", sixty: "60", seventy: "70"
-      };
-      const toNum = s => WORDS[s] || s;
-      const looksNumeric = s => /^\d+$/.test(s) || !!WORDS[s];
-      if (looksNumeric(g) && looksNumeric(a) && toNum(g) === toNum(a)) return true;
-
-      // Containment, both long enough
-      if (g.length >= 3 && a.length >= 3) {
-        if (g.includes(a) || a.includes(g)) return true;
-      }
-
-      // Token overlap — requires at least one SHARED token >= 3 chars
-      const gTokens = g.split(" ").filter(Boolean);
-      const aTokens = a.split(" ").filter(Boolean);
-      const shared = gTokens.filter(t => aTokens.includes(t) && t.length >= 3);
-      if (shared.length === 0) return false;
-
-      const gInA = gTokens.every(t => aTokens.includes(t) || t.length < 3);
-      const aInG = aTokens.every(t => gTokens.includes(t) || t.length < 3);
-      return gInA || aInG;
-    }
-    /* =========================================================
-       6. THEME
-       ========================================================= */
-
-    let currentTheme = "auto";
-
-    function updateThemeBtn() {
-      if (!themeBtn) return;
-      const effective = document.documentElement.dataset.theme;
-      if (currentTheme === "auto") {
-        themeBtn.textContent = "🌗";
-        themeBtn.title = "Theme: System";
-      } else if (effective === "dark") {
-        themeBtn.textContent = "🌙";
-        themeBtn.title = "Theme: Dark";
-      } else {
-        themeBtn.textContent = "☀️";
-        themeBtn.title = "Theme: Light";
-      }
-    }
-
-    function applyTheme(theme) {
-      const effective = theme === "auto"
-        ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-        : theme;
-      document.documentElement.dataset.theme = effective;
-      updateThemeBtn();
-    }
-
-    function cycleTheme() {
-      if (currentTheme === "light") currentTheme = "dark";
-      else if (currentTheme === "dark") currentTheme = "auto";
-      else currentTheme = "light";
-      try { localStorage.setItem(THEME_KEY, currentTheme); } catch (e) { }
-      applyTheme(currentTheme);
-      const label = currentTheme === "auto" ? "System" : (currentTheme === "dark" ? "Dark" : "Light");
-      toast("Theme: " + label);
-      tone(700, 0.05);
-    }
-
-    function loadTheme() {
-      try {
-        const saved = localStorage.getItem(THEME_KEY);
-        if (saved === "light" || saved === "dark" || saved === "auto") currentTheme = saved;
-      } catch (e) { }
-      applyTheme(currentTheme);
-    }
-
-    themeBtn.addEventListener("click", cycleTheme);
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    mq.addEventListener("change", () => {
-      if (currentTheme === "auto") applyTheme("auto");
-    });
-
-    /* =========================================================
-       7. FOCUS TRAP
-       ========================================================= */
-
-    let previousFocus = null;
-    let activeTrapRoot = null;
-
-    function getFocusable(root) {
-      return root.querySelectorAll(
-        'button:not([disabled]):not([hidden]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
-    }
-
-    function onTrapKeydown(e) {
-      if (e.key !== "Tab" || !activeTrapRoot) return;
-      const focusables = Array.from(getFocusable(activeTrapRoot)).filter(el => el.offsetParent !== null || el === document.activeElement);
-      if (focusables.length === 0) { e.preventDefault(); return; }
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    }
-
-    function openTrap(root) {
-      previousFocus = document.activeElement;
-      activeTrapRoot = root;
-      document.addEventListener("keydown", onTrapKeydown, true);
-      const focusables = getFocusable(root);
-      const target = focusables[0] || root;
-      setTimeout(() => target.focus(), 30);
-    }
-
-    function closeTrap() {
-      document.removeEventListener("keydown", onTrapKeydown, true);
-      activeTrapRoot = null;
-      if (previousFocus && typeof previousFocus.focus === "function") {
-        try { previousFocus.focus(); } catch (e) { }
-      }
-      previousFocus = null;
-    }
-
-    /* =========================================================
-       8. ONBOARDING
-       ========================================================= */
-    // Real total across all nine decks — computed, never hardcoded
-    const GRAND_TOTAL = Object.keys(DECKS).reduce((sum, k) => sum + deckCount(k), 0);
-
-    const INTRO_STEPS = [
-      {
-        emoji: "🎈",
-        title: "Welcome to The Hangout",
-        body: `${GRAND_TOTAL} prompts across nine decks — Banter, Heart to Heart, Leave It or Drop It, Charades, Bible Trivia & Riddles, Pick Your Poison, Hot Takes, Never Have I Ever, and Confessions. Pick a game, draw a card, and let the hangout run itself.`
-      },
-      {
-        emoji: "🎲",
-        title: "1. Choose your game",
-        body: "On desktop, tap a chip at the top. On mobile, tap the game selector bar to open the menu. Pick a deck, or leave it on Classic Mix for a shuffle of the conversational, dare, trivia, and riddle decks."
-      },
-      {
-        emoji: "👉",
-        title: "2. Draw a card",
-        body: "Tap Next Card, swipe left on the card, or press Space / →. Each draw is random, and the deck avoids repeats until it reshuffles."
-      },
-      {
-        emoji: "😎",
-        title: "3. Easy or No Chance",
-        body: "Dares and challenge cards show EASY and NO CHANCE. Choosing either fires confetti and moves to the next card automatically. Keyboard: 1 = easy, 2 = no chance."
-      },
-
-      {
-        emoji: "💡",
-        title: "4. Hints and answers",
-        body: "Bible Trivia and Riddles cards have a Hint button — tap it for a nudge before you Reveal the answer. Keyboard: H = hint, A = reveal. In Party Mode, only the host can reveal."
-      },
-      {
-        emoji: "🫣",
-        title: "5. Never Have I Ever — scoring decks",
-        body: "Never Have I Ever and Confessions work differently. Everyone taps I HAVE or I HAVEN'T on their own device. When the host reveals, scores update. Everyone starts at 5 points — each I HAVE drops a point."
-      },
-      {
-        emoji: "🎉",
-        title: "6. Party Mode",
-        body: "Tap Party → Host a Party on one device. Guests join with a code, link, or QR. Everyone sees the same card at once, and scoring decks sync in real time."
-      },
-      {
-        emoji: "🌙",
-        title: "7. Settings and theme",
-        body: "Type the birthday person's name in ⚙️ Settings so prompts use it directly. Tap the theme button in the header to cycle Light, Dark, and System. Press R to reset the deck anytime."
-      }
-    ];
-
-    function renderIntro() {
-      const step = INTRO_STEPS[introIndex];
-      introEmoji.textContent = step.emoji;
-      introTitle.textContent = step.title;
-      introBody.textContent = step.body;
-
-      introDots.innerHTML = "";
-      INTRO_STEPS.forEach((_, i) => {
-        const d = document.createElement("button");
-        d.type = "button";
-        d.className = "intro-dot" + (i === introIndex ? " active" : "");
-        d.setAttribute("aria-label", "Go to step " + (i + 1));
-        d.addEventListener("click", () => { introIndex = i; renderIntro(); });
-        introDots.appendChild(d);
-      });
-
-      introBack.hidden = introIndex === 0;
-      introNext.textContent = introIndex === INTRO_STEPS.length - 1 ? "Let's Play 🎈" : "Next →";
-
-      if (introIndex === INTRO_STEPS.length - 1) {
-        introTip.hidden = false;
-        introTip.innerHTML = "<b>Shortcuts:</b> Space / → = next card · 1 = do · 2 = leave · H = hint · A = reveal · S = skip · R = reset. Reopen this guide anytime with the ❓ button.";
-      } else {
-        introTip.hidden = true;
-      }
-    }
-
-    function openIntro(start) {
-      introIndex = typeof start === "number" ? start : 0;
-      renderIntro();
-      introOverlay.hidden = false;
-      openTrap(introCard);
-    }
-
-    function closeIntro() {
-      introOverlay.hidden = true;
-      closeTrap();
-      try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) { }
-    }
-
-    introNext.addEventListener("click", () => {
-      if (introIndex === INTRO_STEPS.length - 1) {
-        closeIntro();
-        tone(880, 0.09);
-        burst(50);
-        return;
-      }
-      introIndex++;
-      tone(600, 0.05);
-      renderIntro();
-    });
-
-    introBack.addEventListener("click", () => {
-      if (introIndex > 0) {
-        introIndex--;
-        tone(500, 0.05);
-        renderIntro();
-      }
-    });
-
-    helpBtn.addEventListener("click", () => openIntro(0));
-    helpLink.addEventListener("click", () => openIntro(0));
-
-    introOverlay.addEventListener("click", (e) => {
-      if (e.target === introOverlay) closeIntro();
-    });
-
-    /* =========================================================
-       9. GAME SELECTOR
-       ========================================================= */
-
-    function openDeckSheet() {
-      if (deckSheetOpen) return;
-      if (role === "guest") { toast("Host controls the game"); return; }
-      deckSheetOpen = true;
-      deckSheet.classList.add("open");
-      deckSheet.setAttribute("aria-hidden", "false");
-      gameSelect.setAttribute("aria-expanded", "true");
-      tone(620, 0.05);
-    }
-
-    function closeDeckSheet() {
-      if (!deckSheetOpen) return;
-      deckSheetOpen = false;
-      deckSheet.classList.remove("open");
-      deckSheet.setAttribute("aria-hidden", "true");
-      gameSelect.setAttribute("aria-expanded", "false");
-    }
-
-    gameSelect.addEventListener("click", openDeckSheet);
-    deckSheetClose.addEventListener("click", closeDeckSheet);
-    deckSheetBackdrop.addEventListener("click", closeDeckSheet);
-
-    function updateGameSelectButton() {
-      const f = FILTERS.find(x => x.key === state.filter);
-      if (!f) return;
-      const first = f.label.split(" ");
-      gameSelectEmoji.textContent = first[0];
-      gameSelectLabel.textContent = f.short || first.slice(1).join(" ");
-    }
-
-    function updateFilterUI() {
-      [...chipsEl.children].forEach(c => {
-        c.setAttribute("aria-pressed", String(c.dataset.key === state.filter));
-      });
-      [...deckSheetList.children].forEach(c => {
-        if (!c.dataset.key) return;
-        c.setAttribute("aria-checked", String(c.dataset.key === state.filter));
-      });
-      updateGameSelectButton();
-    }
-
-    function buildChips() {
-      chipsEl.innerHTML = "";
-      deckSheetList.innerHTML = "";
-
-      const convoHeader = document.createElement("div");
-      convoHeader.className = "deck-sheet-section";
-      convoHeader.textContent = "Conversational";
-      deckSheetList.appendChild(convoHeader);
-
-      const mixFilters = FILTERS.filter(f => f.key === "all");
-      const convFilters = FILTERS.filter(f =>
-        ["banter", "realtalk", "doam", "charades", "trivia", "hottakes"].includes(f.key)
-      );
-      const scoreFilters = FILTERS.filter(f => ["nhie", "confessions"].includes(f.key));
-
-      mixFilters.forEach(f => appendFilter(f));
-      convFilters.forEach(f => appendFilter(f));
-
-      const scoreHeader = document.createElement("div");
-      scoreHeader.className = "deck-sheet-section";
-      scoreHeader.innerHTML = 'Scoring <span class="badge-score">SYNCED</span>';
-      deckSheetList.appendChild(scoreHeader);
-
-      scoreFilters.forEach(f => appendFilter(f));
-
-      function appendFilter(f) {
-        const b = document.createElement("button");
-        b.className = "chip";
-        b.type = "button";
-        b.dataset.key = f.key;
-        if (f.mature) b.dataset.mature = "true";
-        b.textContent = f.label;
-        if (f.mature) {
-          const badge = document.createElement("span");
-          badge.className = "badge-mature";
-          badge.textContent = "MATURE";
-          b.appendChild(badge);
-        }
-        b.setAttribute("aria-pressed", String(state.filter === f.key));
-        b.addEventListener("click", () => setFilter(f.key));
-        chipsEl.appendChild(b);
-
-        const opt = document.createElement("button");
-        opt.className = "deck-option";
-        opt.type = "button";
-        opt.dataset.key = f.key;
-        opt.setAttribute("role", "radio");
-        opt.setAttribute("aria-checked", String(state.filter === f.key));
-
-        const parts = f.label.split(" ");
-        const emoji = parts[0];
-        const shortLabel = f.short || parts.slice(1).join(" ");
-        const count = deckCount(f.key);
-        const isScoring = DECKS[f.key] && DECKS[f.key].scoring;
-
-        opt.innerHTML = `
-      <span class="deck-option-emoji" aria-hidden="true">${emoji}</span>
-      <span class="deck-option-body">
-        <span class="deck-option-label">
-          ${shortLabel}
-          ${f.mature ? '<span class="badge-mature">MATURE</span>' : ''}
-          ${isScoring ? '<span class="badge-score">SCORING</span>' : ''}
-        </span>
-        <span class="deck-option-count">${count} card${count === 1 ? "" : "s"}</span>
-      </span>
-      <span class="deck-option-check" aria-hidden="true">✓</span>
-    `;
-
-        opt.addEventListener("click", () => {
-          setFilter(f.key);
-          closeDeckSheet();
-        });
-
-        deckSheetList.appendChild(opt);
-      }
-    }
-
-    /* =========================================================
-       10. RENDERING
-       ========================================================= */
 
     function buildQueue() {
-      let keys;
-      if (state.filter === "all") {
-        keys = Object.keys(DECKS).filter(k => !RANDOM_MIX_EXCLUDE.includes(k));
-      } else {
-        keys = [state.filter];
-      }
-      let pool = [];
-      keys.forEach(k => {
-        const rawKeys = RAW_SOURCES[k] || [k];
-        rawKeys.forEach(rk => {
-          (RAW[rk] || []).forEach(raw => pool.push(normalizeItem(raw, k)));
-        });
-      });
-      state.queue = shuffle(pool);
-    }
+      const filter = state.filter;
+      let items = [];
 
-
-    function updateStats() {
-      const remaining = role === "guest" && remoteRemaining !== null
-        ? remoteRemaining : state.queue.length;
-      const plural = state.drawn === 1 ? "" : "s";
-      let s = `${state.drawn} card${plural} drawn · ${remaining} left in deck`;
-
-      if (state.didCount + state.leaveCount > 0) {
-        s += ` · 💪 ${state.didCount} done · 🙅 ${state.leaveCount} skipped`;
-      }
-
-      // NEW: show the guest their own score in the footer
-      if (role === "guest") {
-        const me = state.guests.find(g => g.clientId === clientId);
-        if (me) s += ` · 🏆 Your score: ${me.score}`;
-      }
-
-      statsEl.textContent = s;
-    }
-
-    function animateCard() {
-      cardEl.classList.remove("enter");
-      void cardEl.offsetWidth;
-      cardEl.classList.add("enter");
-    }
-
-    function showWelcome() {
-      cardEl.style.setProperty("--accent", "#FF7A5C");
-      tagEl.textContent = "Ready";
-      qEl.className = "q intro";
-      qEl.textContent = role === "guest"
-        ? "Waiting for the host to draw the first card…"
-        : "Tap “Next Card” to draw your first prompt.";
-      hintText.hidden = true;
-      revealBlock.hidden = true;
-      voteStatus.hidden = true;
-      hintRevealRow.hidden = true;
-      skipCardBtn.hidden = true;
-      choices.hidden = true;
-      scoringChoices.hidden = true;
-      leaderBtn.hidden = true;
-      endGameBtn.hidden = true;
-      triviaActions.hidden = true;
-      triviaFeed.hidden = true;
-      updateStats();
-    }
-
-    function render(item, opts) {
-      opts = opts || {};
-      const deck = DECKS[item.deck];
-
-      cardEl.style.setProperty("--accent", deck.color);
-      const badge = deck.mature ? ' <span class="badge-mature">MATURE</span>' : '';
-      tagEl.innerHTML = `${deck.emoji}  ${deck.label}${badge}`;
-      qEl.className = "q";
-      qEl.textContent = personalize(item.text);
-
-      const isScoring = !!deck.scoring;
-      state.isScoring = isScoring;
-
-      const hasAnswer = !!item.answer;
-      const hasHint = !!item.hint;
-      const rv = !!opts.revealed;
-      const hv = !!opts.hintRevealed;
-      const canReveal = (role !== "guest");
-
-      // --- Hints and Reveal Button state ---
-      if (hasHint && hv) {
-        hintText.textContent = "💡 " + item.hint;
-        hintText.hidden = false;
-      } else {
-        hintText.hidden = true;
-        hintText.textContent = "";
-      }
-
-      if (hasHint && !hv && !isScoring && canReveal) {
-        hintBtn.hidden = false;
-        hintBtn.disabled = false;
-      } else {
-        hintBtn.hidden = true;
-      }
-
-      if (hasAnswer && !isScoring && canReveal) {
-        revealBtn.hidden = rv;
-        revealBtn.textContent = "👁️ Reveal Answer";
-      } else if (!isScoring) {
-        revealBtn.hidden = true;
-      }
-
-      const skipVisible = isScoring && canReveal && state.votePhase === "voting";
-      skipCardBtn.hidden = !skipVisible;
-
-      const rowVisible =
-        (hasHint && !hv && !isScoring && canReveal) ||
-        (hasAnswer && !rv && !isScoring && canReveal) ||
-        (isScoring && canReveal);
-      hintRevealRow.hidden = !rowVisible;
-
-      // --- Trivia Reveal Block ---
-      if (hasAnswer && rv && !isScoring) {
-        let selfFeedback = "";
-        const guessToCheck = role === "guest" ? myGuess : state.voters[0].guess;
-        if (guessToCheck) {
-          const correct = isCorrectGuess(guessToCheck, item.answer);
-          selfFeedback = `<div class="reveal-group" style="background:${correct ? '#ECFDF5' : '#FEF2F2'};border-color:${correct ? '#86EFAC' : '#FECACA'};">
-        <div class="reveal-label" style="color:${correct ? '#166534' : '#991B1B'};">Your guess</div>
-        <div class="reveal-list" style="color:${correct ? '#166534' : '#991B1B'};">${guessToCheck} ${correct ? '✅' : '❌'}</div>
-      </div>`;
-        }
-        revealBlock.hidden = false;
-        revealBlock.innerHTML = `${selfFeedback}<div class="reveal-group">
-      <div class="reveal-label">Answer</div>
-      <div class="reveal-list">${item.answer}</div>
-    </div>`;
-      } else if (!isScoring) {
-        revealBlock.hidden = true;
-        revealBlock.innerHTML = "";
-      }
-
-      // --- Scoring Deck Logic (NHIE & Confessions) ---
-      if (isScoring) {
-        choices.hidden = true;
-
-        if (state.votePhase === "revealed") {
-          // 1. Hide the voting buttons and actions
-          scoringChoices.hidden = true;
-          revealBtn.hidden = true;
-          skipCardBtn.hidden = true;
-          hintRevealRow.hidden = true;
-
-          // 2. Show the scorecard results in the reveal block
-          revealBlock.hidden = false;
-          const allVoters = role === "solo" ? state.voters : [state.voters[0], ...state.guests];
-
-          let resultHtml = `<div class="reveal-group" style="max-width: 100%; width: 100%;">
-          <div class="reveal-label" style="text-align:center;">Round Results</div>
-          <div class="reveal-list" style="display:flex; flex-direction:column; gap:8px; margin-top: 10px; max-height: 30vh; overflow-y: auto; padding-right: 6px;">`;
-
-          allVoters.forEach(v => {
-            if (!v.voted) return; // Skip anyone who didn't vote
-            const emoji = v.vote === "have" ? "✋" : "🙅";
-            const label = v.vote === "have" ? "HAVE" : "HAVEN'T";
-
-            resultHtml += `
-          <div style="display:flex; justify-content:space-between; align-items:center; background: rgba(31,27,36,.04); padding: 8px 12px; border-radius: 8px;">
-              <span style="font-weight: 700; color: var(--ink);">${v.name} <span style="font-size:0.85rem; font-weight:600; color:var(--ink-soft);">${emoji} ${label}</span></span>
-              <span class="score-inline" style="background:var(--coral); color:#fff; padding:4px 10px; border-radius:6px; font-weight:900; font-size: 0.9rem;">${v.score} pts</span>
-          </div>`;
+      if (filter === "all") {
+        const keys = Object.keys(DECKS).filter(k => !RANDOM_MIX_EXCLUDE.includes(k));
+        keys.forEach(k => {
+          (RAW_SOURCES[k] || []).forEach(src => {
+            RAW[src].forEach(t => {
+              if (typeof t === "string") items.push({ text: personalize(t), deck: k, kind: "prompt" });
+              else if (t && t.text) items.push({ text: personalize(t.text), answer: t.answer, hint: t.hint, deck: k, kind: "trivia" });
+            });
           });
-
-          resultHtml += `</div></div>`;
-          revealBlock.innerHTML = resultHtml;
-
-        } else {
-          // 3. Normal Voting Phase
-          revealBlock.hidden = true;
-          scoringChoices.hidden = false;
-          revealBtn.hidden = !canReveal;
-          revealBtn.textContent = "👁️ Reveal Answers";
-          updateRevealState();
-          leaderBtn.hidden = false;
-
-          const votedYet = role === "guest" ? myVoted : state.voters[0].voted;
-          haveBtn.disabled = votedYet;
-          haventBtn.disabled = votedYet;
-
-          const skipVisible = canReveal && state.votePhase === "voting";
-          skipCardBtn.hidden = !skipVisible;
-          hintRevealRow.hidden = !canReveal;
-        }
-
-        renderVoteStatus();
+        });
+      } else if (filter === "banter") {
+        ["naija", "friends"].forEach(src => {
+          RAW[src].forEach(t => items.push({ text: personalize(t), deck: src, kind: "prompt" }));
+        });
       } else {
-        // --- Standard Action or Question Cards ---
-        const isPerformance = item.deck === "doam" || item.kind === "charade";
-        choices.hidden = !isPerformance;
-        scoringChoices.hidden = true;
-        skipCardBtn.hidden = true;
-        leaderBtn.hidden = true;
-        voteStatus.hidden = true;
+        (RAW_SOURCES[filter] || []).forEach(src => {
+          RAW[src].forEach(t => {
+            if (typeof t === "string") items.push({ text: personalize(t), deck: filter, kind: "prompt" });
+            else if (t && t.text) items.push({ text: personalize(t.text), answer: t.answer, hint: t.hint, deck: filter, kind: "trivia" });
+          });
+        });
       }
 
-      // --- Trivia Input / Feed Logic ---
-      const isTrivia = hasAnswer && !isScoring;
-      if (isTrivia) {
-        if (role === "guest") {
-          triviaActions.hidden = rv;
-          if (myGuess) {
-            guessInput.value = myGuess;
-            guessInput.disabled = true;
-            submitGuessBtn.disabled = true;
-            submitGuessBtn.textContent = "Submitted ✓";
-          } else {
-            guessInput.disabled = false;
-            submitGuessBtn.disabled = false;
-            submitGuessBtn.textContent = "Submit";
-          }
-        } else if (role === "host") {
-          triviaActions.hidden = true;
-          triviaFeed.hidden = false;
-          renderTriviaFeed();
-        } else {
-          triviaActions.hidden = true;
-        }
-      } else {
-        triviaActions.hidden = true;
-        triviaFeed.hidden = true;
-      }
-
-      // --- Game Over / End Button Logic ---
-      if ((role === "host" || role === "solo") && state.guests.length > 0) {
-        endGameBtn.hidden = false;
-      } else {
-        endGameBtn.hidden = true;
-      }
-
-      if (role !== "guest") {
-        controls.style.opacity = state.gameOver ? "0.2" : "1";
-        controls.style.pointerEvents = state.gameOver ? "none" : "auto";
-      }
-
-      if (opts.animate !== false) animateCard();
+      state.queue = shuffle(items);
       updateStats();
     }
-
-    function updateRevealState() {
-      if (role === "guest") return;
-      if (!state.isScoring) return;
-
-      const votedCount = state.guests.filter(g => g.voted).length + (state.voters[0].voted ? 1 : 0);
-      const totalCount = state.guests.length + 1;
-
-      if (role === "solo") {
-        revealBtn.disabled = !state.voters.every(v => v.voted) || state.votePhase === "revealed";
-      } else {
-        revealBtn.disabled = state.votePhase === "revealed";
-        if (state.votePhase === "voting") {
-          revealBtn.textContent = votedCount === totalCount
-            ? "👁️ Reveal Answers"
-            : `👁️ Reveal (${votedCount}/${totalCount} voted)`;
-        }
-      }
-    }
-
-    function renderVoteStatus() {
-      if (!state.isScoring) { voteStatus.hidden = true; return; }
-      voteStatus.hidden = false;
-
-      if (state.votePhase === "revealed") {
-        voteStatus.innerHTML = `<span class="vote-pill wait">Round Complete</span>`;
-        return;
-      }
-
-      if (role === "solo") {
-        voteStatus.innerHTML = `<span class="vote-pill wait">Vote to continue</span>`;
-      } else if (role === "host") {
-        const total = state.guests.length + 1;
-        const voted = state.guests.filter(g => g.voted).length + (state.voters[0].voted ? 1 : 0);
-        voteStatus.innerHTML = `<span class="vote-pill">${voted} of ${total} voted</span>`;
-      } else {
-        voteStatus.innerHTML = myVoted
-          ? `<span class="vote-pill wait">Voted — waiting for the host</span>`
-          : `<span class="vote-pill wait">Vote to continue</span>`;
-      }
-    }
-
-    /* =========================================================
-       11. GAME LOGIC
-       ========================================================= */
 
     function drawCard() {
-      if (state.actionLocked || state.gameOver) return;
-      if (role === "guest") { sendToHost({ type: "action", action: "next" }); return; }
+      if (role === "guest") return;
+      if (state.gameOver) return;
+      if (!state.queue.length) buildQueue();
+      if (!state.queue.length) { toast("No cards left — reset to continue"); return; }
 
-      if (state.queue.length === 0) {
-        buildQueue();
-        if (state.queue.length === 0) { toast("No prompts available"); return; }
-        toast("Deck reshuffled 🔄");
-      }
-
-      // NEW: award any un-awarded correct guesses on the card we're leaving
-      // (covers the case where the host taps Next without Revealing first)
-      const swept = autoAwardGuesses();
-      if (swept.length > 0) {
-        // optional visual feedback on the host's own screen
-        const total = swept.reduce((s, x) => s + x.pts, 0);
-        tone(1000, 0.08);
-        burst(20 + total * 6);
-      }
-
-      const item = state.queue.pop();
+      const item = state.queue.shift();
       state.current = item;
       state.drawn++;
-      cardStartTime = Date.now();
-
-      // Reset guesses for the new card — safe now, award already happened above
-      state.voters.forEach(v => { v.guess = null; v.guessTime = null; v.guessAwarded = false; });
-      state.guests.forEach(g => { g.guess = null; g.guessTime = null; g.guessAwarded = false; });
-
       revealed = false;
       hintRevealed = false;
       state.votePhase = "voting";
-      state.voters.forEach(v => { v.voted = false; v.vote = null; });
-      state.guests.forEach(g => { g.voted = false; g.vote = null; });
-      myVoted = false;
-      myGuess = null;
+      state.actionLocked = false;
+      state.isScoring = !!(DECKS[item.deck] && DECKS[item.deck].scoring);
+      state.voters.forEach(v => { v.voted = false; v.vote = null; v.guess = null; v.guessTime = null; v.guessAwarded = false; });
+      state.guests.forEach(g => { g.voted = false; g.vote = null; g.guess = null; g.guessAwarded = false; });
+
       cardSound();
       burst(34);
       render(item);
+      startCardTimer(item);
       broadcastState();
     }
 
+    /* =========================================================
+       11. RENDER
+       ========================================================= */
+
+    function render(item, opts = {}) {
+      const deck = DECKS[item.deck] || {};
+      cardEl.style.setProperty("--accent", deck.color || "#FF7A5C");
+      cardEl.classList.remove("enter");
+      if (opts.animate !== false) void cardEl.offsetWidth;
+      if (opts.animate !== false) cardEl.classList.add("enter");
+
+      tagEl.textContent = (deck.emoji ? deck.emoji + " " : "") + (deck.label || "");
+
+      questionEl.textContent = item.text;
+      questionEl.classList.remove("intro");
+
+      // Hint / reveal
+      hintText.hidden = true;
+      hintText.textContent = "";
+      revealBlock.hidden = true;
+      revealBlock.innerHTML = "";
+
+      if (item.kind === "trivia") {
+        // Show hint button
+        hintRevealRow.hidden = false;
+        hintBtn.hidden = false;
+        skipCardBtn.hidden = true;
+        revealBtn.hidden = false;
+        choices.hidden = true;
+        scoringChoices.hidden = true;
+
+        if (opts.hintRevealed && item.hint) {
+          hintText.hidden = false;
+          hintText.textContent = "💡 " + item.hint;
+        }
+        if (opts.revealed) {
+          revealBlock.hidden = false;
+          revealBlock.innerHTML = `
+            <div class="reveal-group">
+              <div class="reveal-label">Answer</div>
+              <div class="reveal-list">${escapeHtml(item.answer || "—")}</div>
+            </div>`;
+          hintBtn.hidden = true;
+          revealBtn.hidden = true;
+        }
+
+        // Trivia actions (guest) vs feed (host)
+        if (role === "guest") {
+          triviaActions.hidden = false;
+          triviaFeed.hidden = true;
+          guessInput.disabled = !!opts.revealed;
+          submitGuessBtn.disabled = !!opts.revealed;
+        } else {
+          triviaActions.hidden = true;
+          triviaFeed.hidden = false;
+          renderTriviaFeed();
+        }
+        voteStatus.hidden = true;
+      } else {
+        // Non-trivia
+        hintRevealRow.hidden = true;
+        triviaActions.hidden = true;
+        triviaFeed.hidden = true;
+        choices.hidden = true;
+        scoringChoices.hidden = true;
+        voteStatus.hidden = true;
+
+        if (item.deck === "doam") {
+          choices.hidden = false;
+        }
+        if (item.deck === "nhie" || item.deck === "confessions" || item.deck === "hottakes") {
+          scoringChoices.hidden = false;
+          renderVoteStatus();
+        }
+        if (item.deck === "wouldyourather" || item.deck === "whatdoyoudo" || item.deck === "whoinroom") {
+          scoringChoices.hidden = false;
+          renderVoteStatus();
+        }
+      }
+
+      updateStats();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function updateStats() {
+      const total = GRAND_TOTAL;
+      statsEl.textContent = `${state.drawn} card${state.drawn === 1 ? "" : "s"} drawn · ${state.queue.length} left · ${total} total`;
+    }
+
+    /* =========================================================
+       12. INTERACTIONS
+       ========================================================= */
+
     function chooseDo() {
-      if (state.actionLocked || state.gameOver) return;
-      if (role === "guest") { sendToHost({ type: "action", action: "do" }); toast("Sent to host 💪"); return; }
-      if (!state.current) return;
-      state.actionLocked = true;
+      if (role === "guest") { sendToHost({ type: "action", action: "do" }); return; }
+      if (!state.current || state.current.deck !== "doam") return;
       state.didCount++;
-      doSound();
-      burst(80);
-      toast("Easy! 😎");
-      broadcastState();
-      setTimeout(() => {
-        state.actionLocked = false;
-        drawCard();
-      }, 220);
+      tone(880, 0.08);
+      burst(60);
+      toast("😎 Legendary!");
+      drawCard();
     }
 
     function chooseLeave() {
-      if (state.actionLocked || state.gameOver) return;
-      if (role === "guest") { sendToHost({ type: "action", action: "leave" }); toast("Sent to host 🙅"); return; }
-      if (!state.current) return;
-      state.actionLocked = true;
+      if (role === "guest") { sendToHost({ type: "action", action: "leave" }); return; }
+      if (!state.current || state.current.deck !== "doam") return;
       state.leaveCount++;
-      skipSound();
-      toast("No chance! ❌");
-      broadcastState();
-      setTimeout(() => {
-        state.actionLocked = false;
-        drawCard();
-      }, 200);
+      tone(330, 0.08);
+      toast("❌ No chance");
+      drawCard();
     }
 
     function revealHint() {
       if (role === "guest") return;
       if (!state.current || !state.current.hint) return;
-      if (hintRevealed) return;
       hintRevealed = true;
-      hintSound();
-      render(state.current, { animate: false, revealed: revealed, hintRevealed: true });
-      if (role === "host") broadcastState();
+      render(state.current, { revealed, hintRevealed });
+      tone(700, 0.06);
+      broadcastState();
     }
 
     function revealAnswer() {
+      stopTimer();
       if (role === "guest") return;
-      if (!state.current) return;
 
-      // ---- Scoring decks (Never Have I Ever / Confessions) ----
-      if (state.isScoring) {
-        if (state.votePhase === "revealed") return;
-        const allVoters = role === "solo"
-          ? state.voters
-          : [state.voters[0], ...state.guests];
-        allVoters.forEach(v => {
-          if (!v.voted) return;
-          if (v.vote === "have") v.score = Math.max(0, v.score - 1);
-        });
-        state.votePhase = "revealed";
-        revealSound();
-        burst(60);
-        render(state.current, { animate: false });
-        broadcastState(true);
-        if (role === "solo") {
-          const thisCard = state.current;
-          setTimeout(() => {
-            if (state.current === thisCard && state.votePhase === "revealed") {
-              drawCard();
-            }
-          }, 1500);
+      // Trivia: award guesses, reveal answer
+      if (state.isScoring && state.current && state.current.answer) {
+        const awarded = awardTriviaGuesses();
+        if (awarded.length) {
+          toast("Awarded: " + awarded.map(a => `${a.name} +${a.pts}`).join(", "));
+          burst(80);
         }
-        return;
       }
 
-      // ---- Trivia / Riddles ----
-      if (!state.current.answer) return;
-      if (revealed) return;
-
+      if (!state.current || !state.current.answer) return;
       revealed = true;
+      if (guessInput) { guessInput.disabled = true; submitGuessBtn.disabled = true; }
+      render(state.current, { revealed: true, hintRevealed });
       revealSound();
-
-      // NEW: auto-award every correct guess the moment the answer appears.
-      // Runs before render() so the host's feed reflects the new scores.
-      autoAwardGuesses();
-
-      // Update the card to show the answer
-      render(state.current, { animate: false, revealed: true, hintRevealed: hintRevealed });
-
-      // Refresh the host's Live Guesses feed so awarded rows flip to ✓
-      renderTriviaFeed();
-
-      // Broadcast immediately so guests see it (and their award toast) instantly
-      if (role === "host") broadcastState(true);
+      broadcastState();
     }
 
     function skipScoringCard() {
       if (role === "guest") return;
-      if (state.actionLocked) return;
-      if (!state.isScoring) return;
-      if (!state.current) return;
-      if (state.votePhase !== "voting") return;
-
-      state.actionLocked = true;
-      skipSound();
-      toast("Card skipped ⏭️");
-
-      setTimeout(() => {
-        state.actionLocked = false;
-        drawCard();
-      }, 200);
+      if (state.current && state.current.deck === "trivia") {
+        // For trivia, treat "skip" as "reveal" (so guests aren't stuck)
+        revealAnswer();
+        return;
+      }
+      drawCard();
     }
 
     function castVote(value) {
       if (role === "guest") {
-        sendToHost({ type: "action", action: "vote", value });
+        sendToHost({ type: "action", vote: value });
         myVoted = true;
-        haveBtn.disabled = true;
-        haventBtn.disabled = true;
         renderVoteStatus();
-        toast("Vote sent ✋");
         return;
       }
-
-      if (state.voters[0].voted) return;
-      state.voters[0].voted = true;
-      state.voters[0].vote = value;
-      haveBtn.disabled = true;
-      haventBtn.disabled = true;
+      if (!state.current) return;
+      const you = state.voters[0];
+      if (you.voted) return;
+      you.voted = true;
+      you.vote = value;
       updateRevealState();
       renderVoteStatus();
       broadcastState();
     }
 
-    // --- NEW: TRIVIA LOGIC ---
-
-    function submitGuess() {
-      const val = guessInput.value.trim();
-      if (!val) return;
-
-      const timeTaken = Math.max(0, Date.now() - cardStartTime);
-
-      if (role === "guest") {
-        sendToHost({ type: "action", action: "guess", value: val, timeTaken });
-        myGuess = val;                                    // store locally, NOT in state.voters[0]
-        guessInput.disabled = true;
-        submitGuessBtn.disabled = true;
-        submitGuessBtn.textContent = "Submitted ✓";
-        render();
-      } else {
-        state.voters[0].guess = val;
-        state.voters[0].guessTime = timeTaken;
-        guessInput.disabled = true;
-        submitGuessBtn.disabled = true;
-        submitGuessBtn.textContent = "Submitted ✓";
-        render();
+    function updateRevealState() {
+      if (!state.current) return;
+      if (state.current.deck === "nhie" || state.current.deck === "confessions" || state.current.deck === "hottakes") {
+        const all = [state.voters[0], ...state.guests];
+        if (all.every(p => p.voted)) {
+          state.votePhase = "revealed";
+        }
       }
     }
 
-    function renderTriviaFeed() {
-      const list = role === "solo" ? state.voters : [state.voters[0], ...state.guests];
-      const feed = list.filter(v => v.guess);
-
-      if (feed.length === 0) {
-        triviaFeedList.innerHTML = `<span class="reveal-empty">No guesses yet…</span>`;
+    function renderVoteStatus() {
+      if (!state.current) { voteStatus.hidden = true; return; }
+      const deck = state.current.deck;
+      if (!["nhie", "confessions", "hottakes", "wouldyourather", "whatdoyoudo", "whoinroom"].includes(deck)) {
+        voteStatus.hidden = true;
         return;
       }
-
-      triviaFeedList.innerHTML = feed.map(v => {
-        const awarded = v.guessAwarded;
-
-        // Calculate points based on speed (Extended to 10 seconds)
-        let pts = 1;
-        let speedText = "";
-        if (v.guessTime) {
-          const secs = (v.guessTime / 1000).toFixed(2); // Shows hundredths
-          speedText = ` <span style="font-size:0.7rem;color:#9F8494">(${secs}s)</span>`;
-
-          if (v.guessTime < 5000) pts = 3;       // Under 5s = 3 pts
-          else if (v.guessTime < 10000) pts = 2; // Under 10s = 2 pts
-        }
-
-        // Check if it's the correct answer
-        const isCorrect = isCorrectGuess(v.guess, state.current.answer);
-
-        return `<div class="guess-row">
-          <div>
-            <span class="guess-name">${v.name}:</span> 
-            <span class="guess-text">"${v.guess}"</span>${speedText}
-          </div>
-          ${revealed && !awarded
-            ? (isCorrect
-              ? `<button class="guess-correct auto-match" onclick="awardPoint('${v.id}', ${pts})">+${pts}</button>`
-              : `<span style="color: #EF4444; font-weight: 800; font-size: 0.8rem; margin-left: 8px;">✗</span>`)
-            : (awarded ? `<span class="guess-correct awarded">✓</span>` : '')}
-        </div>`;
-      }).join("");
+      const all = [state.voters[0], ...state.guests];
+      const voted = all.filter(p => p.voted).length;
+      voteStatus.hidden = false;
+      voteStatus.innerHTML = `<span class="vote-pill">${voted}/${all.length} voted</span>`;
     }
 
-    function awardPoint(voterId, pts = 1) {
-      const v = voterId === "you"
-        ? state.voters[0]
-        : (voterId === "partner" ? state.voters[1] : state.guests.find(g => g.id === voterId));
+    /* =========================================================
+       13. TRIVIA
+       ========================================================= */
 
-      if (v) {
-        v.score += pts;
-        v.guessAwarded = true;
-        tone(pts === 3 ? 1200 : (pts === 2 ? 1000 : 900), 0.1);
-        burst(20 + (pts * 10));
-
-        renderTriviaFeed();
-
-        // Force immediate sync so the guest's phone updates instantly
-        if (role === "host") {
-          broadcastState(true);
-        }
+    function submitGuess() {
+      if (role === "guest") {
+        const val = guessInput.value.trim();
+        if (!val) return;
+        const elapsed = Date.now() - cardStartTime;
+        sendToHost({ type: "action", action: "guess", value: val, timeTaken: elapsed });
+        myGuess = val;
+        guessInput.value = "";
+        guessInput.disabled = true;
+        submitGuessBtn.disabled = true;
+        submitGuessBtn.textContent = "Submitted";
+        tone(880, 0.08);
+        return;
       }
+      // Solo: auto-award
+      if (!state.current || !state.current.answer) return;
+      const val = guessInput.value.trim();
+      if (!val) return;
+      const elapsed = Date.now() - cardStartTime;
+      const you = state.voters[0];
+      you.guess = val;
+      you.guessTime = elapsed;
+      renderTriviaFeed();
+      guessInput.value = "";
     }
 
-    function autoAwardGuesses() {
+    function isCorrectGuess(guess, answer) {
+      if (!guess || !answer) return false;
+      const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+      return norm(guess).includes(norm(answer)) || norm(answer).includes(norm(guess));
+    }
+
+    function awardTriviaGuesses() {
       if (!state.current || !state.current.answer) return [];
       if (state.isScoring) return [];
 
@@ -5133,9 +4311,61 @@
 
       return awarded;
     }
-    // --- NEW: GAME SHOW LOGIC ---
+
+    function renderTriviaFeed() {
+      if (!triviaFeedList) return;
+      if (!state.current || state.current.deck !== "trivia") {
+        triviaFeedList.innerHTML = "";
+        return;
+      }
+      const players = role === "solo"
+        ? state.voters
+        : [state.voters[0], ...state.guests];
+
+      const rows = players
+        .filter(p => p.guess)
+        .map(p => {
+          const correct = isCorrectGuess(p.guess, state.current.answer);
+          const cls = correct ? " guess-correct" + (p.guessAwarded ? " awarded" : "") : "";
+          const label = p.guessAwarded ? "✔ Awarded" : (correct ? "✔ Correct" : "");
+          return `<div class="guess-row">
+            <span class="guess-name">${escapeHtml(p.name)}</span>
+            <span class="guess-text">"${escapeHtml(p.guess)}"</span>
+            <button class="guess-correct${cls}" data-name="${escapeHtml(p.name)}">${label || "—"}</button>
+          </div>`;
+        });
+
+      triviaFeedList.innerHTML = rows.length ? rows.join("") : '<div class="reveal-empty">No guesses yet…</div>';
+
+      // Wire award buttons
+      triviaFeedList.querySelectorAll(".guess-correct").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const name = btn.dataset.name;
+          const player = players.find(p => p.name === name);
+          if (!player || player.guessAwarded) return;
+          const correct = isCorrectGuess(player.guess, state.current.answer);
+          if (!correct) return;
+          let pts = 1;
+          if (player.guessTime) {
+            if (player.guessTime < 5000) pts = 3;
+            else if (player.guessTime < 10000) pts = 2;
+          }
+          player.score += pts;
+          player.guessAwarded = true;
+          toast(`${player.name} +${pts}`);
+          burst(40);
+          renderTriviaFeed();
+          broadcastState();
+        });
+      });
+    }
+
+    /* =========================================================
+       14. GAME OVER / LEADERBOARD
+       ========================================================= */
 
     function endGame() {
+      stopTimer();
       if (role === "guest") return;
       state.gameOver = true;
       broadcastState();
@@ -5145,49 +4375,39 @@
     }
 
     function showPodium() {
-      // Included state.voters[0] so the Host gets a score on the podium in Party Mode
       const allPlayers = role === "solo"
         ? [state.voters[0]].filter(p => p.id !== "partner")
         : [state.voters[0], ...state.guests];
-
       const sorted = allPlayers.slice().sort((a, b) => b.score - a.score);
 
-      const top1 = sorted[0];
-      const top2 = sorted[1];
-      const top3 = sorted[2];
-
-      const makeSpot = (p, rank, className, emoji) => {
+      const makeSpot = (p, className, emoji) => {
         if (!p) return `<div style="width:90px"></div>`;
         const displayName = p.name && p.name.trim() !== "" ? p.name : "Player";
         return `
-      <div class="podium-spot ${className}">
-        <div class="podium-rank">${emoji}</div>
-        <div class="podium-avatar">👤</div>
-        <div class="podium-name">${displayName}</div>
-        <div class="podium-score">${p.score}</div>
-      </div>
-    `;
+          <div class="podium-spot ${className}">
+            <div class="podium-rank">${emoji}</div>
+            <div class="podium-avatar">👤</div>
+            <div class="podium-name">${escapeHtml(displayName)}</div>
+            <div class="podium-score">${p.score}</div>
+          </div>
+        `;
       };
 
       openModal(`
-    <h2 style="text-align:center; font-size: 1.6rem; color: var(--rose);">🏆 Game Over! 🏆</h2>
-    <p style="text-align:center; margin-bottom: 10px;">Here are the top minds of the night.</p>
-    <div class="podium-container">
-      ${makeSpot(top2, 2, "podium-2", "🥈")}
-      ${makeSpot(top1, 1, "podium-1", "🥇")}
-      ${makeSpot(top3, 3, "podium-3", "🥉")}
-    </div>
-    <div class="modal-actions">
-      <button class="btn primary" id="mPlayAgain">Play Again</button>
-      <button class="btn ghost" id="mClose">Close</button>
-    </div>
-  `);
-
+        <h2 style="text-align:center; font-size: 1.6rem;">🏆 Game Over! 🏆</h2>
+        <p style="text-align:center; margin-bottom: 10px;">Here are the top minds of the night.</p>
+        <div class="podium-container">
+          ${makeSpot(sorted[1], "podium-2", "🥈")}
+          ${makeSpot(sorted[0], "podium-1", "🥇")}
+          ${makeSpot(sorted[2], "podium-3", "🥉")}
+        </div>
+        <div class="modal-actions">
+          <button class="btn primary" id="mPlayAgain">Play Again</button>
+          <button class="btn ghost" id="mClose">Close</button>
+        </div>
+      `);
       document.getElementById("mClose").onclick = closeModal;
-      document.getElementById("mPlayAgain").onclick = () => {
-        closeModal();
-        resetGame();
-      };
+      document.getElementById("mPlayAgain").onclick = () => { closeModal(); resetGame(); };
     }
 
     function showLeaderboard() {
@@ -5195,18 +4415,16 @@
       const sorted = allVoters.slice().sort((a, b) => b.score - a.score);
       const topScore = sorted[0] ? sorted[0].score : 0;
 
-      const isMe = (v) => role === "guest"
-        ? v.clientId === clientId
-        : v.id === "you";
+      const isMe = (v) => role === "guest" ? v.clientId === clientId : v.id === "you";
 
       const rows = sorted.slice(0, 10).map((v, i) => {
         const winner = v.score === topScore && topScore > 0 ? " winner" : "";
-        const me = isMe(v) ? " winner" : "";   // reuse winner style as highlight
+        const me = isMe(v) ? " winner" : "";
         return `<div class="lb-row${winner}${me}">
-      <span class="lb-rank">${i + 1}.</span>
-      <span class="lb-name">${v.name}${isMe(v) ? " (you)" : ""}</span>
-      <span class="lb-score">${v.score}</span>
-    </div>`;
+          <span class="lb-rank">${i + 1}.</span>
+          <span class="lb-name">${escapeHtml(v.name)}${isMe(v) ? " (you)" : ""}</span>
+          <span class="lb-score">${v.score}</span>
+        </div>`;
       }).join("");
 
       const extraNote = sorted.length > 10
@@ -5214,17 +4432,17 @@
         : "";
 
       openModal(`
-    <h2>📊 Current Standings</h2>
-    <p>Keep playing to secure your spot on the final podium.</p>
-    <div class="leaderboard">${rows}</div>
-    ${extraNote}
-    <div class="modal-actions"><button class="btn primary" id="mClose">Close</button></div>
-  `);
-
+        <h2>📊 Current Standings</h2>
+        <p>Keep playing to secure your spot on the final podium.</p>
+        <div class="leaderboard">${rows}</div>
+        ${extraNote}
+        <div class="modal-actions"><button class="btn primary" id="mClose">Close</button></div>
+      `);
       document.getElementById("mClose").onclick = closeModal;
     }
 
     function resetGame() {
+      stopTimer();
       if (role === "guest") return;
       state.gameOver = false;
       state.drawn = 0;
@@ -5244,6 +4462,7 @@
     }
 
     function applyFilter(key) {
+      stopTimer();
       if (role === "guest") return;
       if (state.filter === key) return;
       state.filter = key;
@@ -5269,53 +4488,41 @@
       if (role === "guest") return;
       if (state.filter === key) return;
 
-      // Confirm when leaving a scoring deck with active votes
       const leavingScoring = state.isScoring || (DECKS[state.filter] && DECKS[state.filter].scoring);
       const hasVotes = state.voters.some(v => v.voted) || state.guests.some(g => g.voted);
       if (leavingScoring && hasVotes && state.votePhase !== "revealed") {
         openModal(`
-      <h2>Switch decks?</h2>
-      <p>There are votes in progress on this card. Switching now will discard them and <b>reset all scores</b>.</p>
-      <div class="modal-actions">
-        <button class="btn ghost" id="mStay">Stay</button>
-        <button class="btn danger" id="mSwitch">Switch anyway</button>
-      </div>
-    `);
+          <h2>Switch decks?</h2>
+          <p>There are votes in progress on this card. Switching now will discard them and <b>reset all scores</b>.</p>
+          <div class="modal-actions">
+            <button class="btn ghost" id="mStay">Stay</button>
+            <button class="btn danger" id="mSwitch">Switch anyway</button>
+          </div>
+        `);
         document.getElementById("mStay").onclick = closeModal;
-        document.getElementById("mSwitch").onclick = () => {
-          closeModal();
-          proceedFilter(key);
-        };
+        document.getElementById("mSwitch").onclick = () => { closeModal(); applyFilter(key); };
         return;
       }
 
-      // Soft confirmation for mature decks
       if (DECKS[key] && DECKS[key].mature) {
         openModal(`
-      <h2 class="danger">😏 Mature content</h2>
-      <p>Confessions is cheekier than the rest of the site. It works best with close friends at an adults-only hangout.</p>
-      <div class="modal-actions">
-        <button class="btn ghost" id="mCancel">Cancel</button>
-        <button class="btn danger" id="mGo">Continue</button>
-      </div>
-    `);
+          <h2 class="danger">😏 Mature content</h2>
+          <p>This deck is cheekier than the rest of the site. It works best with close friends at an adults-only hangout.</p>
+          <div class="modal-actions">
+            <button class="btn ghost" id="mCancel">Cancel</button>
+            <button class="btn danger" id="mGo">Continue</button>
+          </div>
+        `);
         document.getElementById("mCancel").onclick = closeModal;
-        document.getElementById("mGo").onclick = () => {
-          closeModal();
-          proceedFilter(key);
-        };
+        document.getElementById("mGo").onclick = () => { closeModal(); applyFilter(key); };
         return;
       }
 
-      proceedFilter(key);
-    }
-
-    function proceedFilter(key) {
       applyFilter(key);
     }
 
     /* =========================================================
-       12. SYNC LAYER
+       15. SYNC LAYER
        ========================================================= */
 
     function makeCode() {
@@ -5338,6 +4545,9 @@
         hintRevealed: hintRevealed,
         votePhase: state.votePhase,
         gameOver: state.gameOver,
+        timer: (timerEndsAt > 0 && state.current && DECKS[state.current.deck] && DECKS[state.current.deck].timer)
+          ? { endsAt: timerEndsAt, duration: timerDuration }
+          : null,
         voters: state.voters.map(v => ({
           id: v.id, name: v.name, score: v.score,
           voted: v.voted, vote: v.vote,
@@ -5345,7 +4555,7 @@
         })),
         guests: state.guests.map(g => ({
           id: g.id,
-          clientId: g.clientId,          // NEW — lets the guest find their own row
+          clientId: g.clientId,
           name: g.name,
           score: g.score,
           voted: g.voted, vote: g.vote,
@@ -5353,17 +4563,17 @@
         }))
       };
     }
+
     let broadcastTimer = null;
 
     function broadcastState(immediate = false) {
       if (role !== "host") return;
-
       if (immediate) {
         clearTimeout(broadcastTimer);
         executeBroadcast();
       } else {
         clearTimeout(broadcastTimer);
-        broadcastTimer = setTimeout(executeBroadcast, 250); // Batches updates every 0.25s
+        broadcastTimer = setTimeout(executeBroadcast, 250);
       }
     }
 
@@ -5373,7 +4583,6 @@
       updateRolePill();
     }
 
-
     function sendToHost(msg) {
       if (role !== "guest" || !hostConn || !hostConn.open) { toast("Not connected to host"); return; }
       try { hostConn.send(msg); } catch (e) { }
@@ -5382,12 +4591,9 @@
     function applyRemoteState(p) {
       const cardKey = p.card ? (p.card.deck + "|" + p.card.text) : "";
       const isNewCard = p.drawn !== lastSeenDrawn || cardKey !== lastSeenCardKey;
-
-      const sameCard = state.current && p.card &&
-        state.current.text === p.card.text && state.current.deck === p.card.deck;
+      const sameCard = state.current && p.card && state.current.text === p.card.text && state.current.deck === p.card.deck;
       const filterChanged = p.filter !== state.filter;
 
-      // NEW: snapshot the guest's own row before we overwrite state.guests
       const oldSelf = role === "guest"
         ? state.guests.find(g => g.clientId === clientId)
         : null;
@@ -5406,7 +4612,6 @@
       }
       if (Array.isArray(p.guests)) state.guests = p.guests.map(g => ({ ...g }));
 
-      // NEW: detect an award arriving on the guest device
       if (role === "guest") {
         const newSelf = state.guests.find(g => g.clientId === clientId);
         if (newSelf && oldSelf && newSelf.guessAwarded && !oldSelf.guessAwarded) {
@@ -5424,9 +4629,7 @@
       if (filterChanged) {
         state.filter = p.filter;
         updateFilterUI();
-        if (p.filter && DECKS[p.filter]) {
-          toast("Deck: " + DECKS[p.filter].label);
-        }
+        if (p.filter && DECKS[p.filter]) toast("Deck: " + DECKS[p.filter].label);
       }
 
       if (p.gameOver && !state.gameOver) {
@@ -5443,9 +4646,9 @@
         if (isNewCard) {
           cardSound();
           myVoted = false;
-          myGuess = null;                                    // NEW
+          myGuess = null;
           cardStartTime = Date.now();
-          if (guessInput) {                                  // NEW: reset guest UI on new card
+          if (guessInput) {
             guessInput.value = "";
             guessInput.disabled = false;
             submitGuessBtn.disabled = false;
@@ -5459,12 +4662,22 @@
         lastSeenDrawn = -1;
         lastSeenCardKey = "";
         myVoted = false;
-        myGuess = null;                                      // NEW
+        myGuess = null;
         showWelcome();
       }
+
+      // Timer sync — always runs, not just on new card
+      if (p.timer && p.timer.endsAt && Date.now() < p.timer.endsAt) {
+        if (timerEndsAt !== p.timer.endsAt) {
+          startTimerWithRemaining(p.timer.endsAt - Date.now(), p.timer.duration);
+        }
+      } else if (!state.current || !(DECKS[state.current.deck] && DECKS[state.current.deck].timer)) {
+        stopTimer();
+      }
     }
+
     /* =========================================================
-       13. PARTY MODE UI
+       16. PARTY UI
        ========================================================= */
 
     function updateRolePill() {
@@ -5517,27 +4730,27 @@
       if (role === "host") { showHostPanel(); return; }
       if (role === "guest") {
         openModal(`
-      <h2>🔗 Joined Party</h2>
-      <p>You are connected to room <b>${roomCode}</b>. Cards drawn by the host appear here automatically.</p>
-      <div class="modal-actions">
-        <button class="btn ghost" id="mLeave">Leave Party</button>
-        <button class="btn primary" id="mClose">Close</button>
-      </div>
-    `);
+          <h2>🔗 Joined Party</h2>
+          <p>You are connected to room <b>${roomCode}</b>. Cards drawn by the host appear here automatically.</p>
+          <div class="modal-actions">
+            <button class="btn ghost" id="mLeave">Leave Party</button>
+            <button class="btn primary" id="mClose">Close</button>
+          </div>
+        `);
         document.getElementById("mClose").onclick = closeModal;
         document.getElementById("mLeave").onclick = () => { leaveParty(); closeModal(); };
         return;
       }
 
       openModal(`
-    <h2>🎉 Party Mode</h2>
-    <p>Host a room so everyone at the hangout sees the same card on their own device at the same time.</p>
-    <div class="modal-actions">
-      <button class="btn primary" id="mHost">🎉 Host a Party</button>
-      <button class="btn ghost" id="mJoin">🔗 Join a Party</button>
-    </div>
-    <p style="font-size:.76rem;color:#8A7D8F">Tip: you can also open the shared link directly and you'll join automatically.</p>
-  `);
+        <h2>🎉 Party Mode</h2>
+        <p>Host a room so everyone at the hangout sees the same card on their own device at the same time.</p>
+        <div class="modal-actions">
+          <button class="btn primary" id="mHost">🎉 Host a Party</button>
+          <button class="btn ghost" id="mJoin">🔗 Join a Party</button>
+        </div>
+        <p style="font-size:.76rem;color:#8A7D8F">Tip: you can also open the shared link directly and you'll join automatically.</p>
+      `);
       document.getElementById("mHost").onclick = () => startHosting();
       document.getElementById("mJoin").onclick = () => showJoinPanel();
     }
@@ -5548,18 +4761,18 @@
       const n = guestConns.filter(c => c.open).length;
 
       openModal(`
-    <h2>🎉 You're Hosting</h2>
-    <p>Share this code or link. Everyone who joins sees the same card as you, in real time.</p>
-    <div class="big-code">${roomCode}</div>
-    <div class="qr"><img alt="QR code to join" src="${qrSrc}"></div>
-    <div class="link-box" id="linkBox">${link}</div>
-    <div class="guest-count" id="guestCount">👥 ${n} guest${n === 1 ? "" : "s"} connected</div>
-    <div class="modal-actions">
-      <button class="btn primary" id="mCopy">Copy Link</button>
-      <button class="btn ghost" id="mStop">End Party</button>
-      <button class="btn ghost" id="mClose">Close</button>
-    </div>
-  `);
+        <h2>🎉 You're Hosting</h2>
+        <p>Share this code or link. Everyone who joins sees the same card as you, in real time.</p>
+        <div class="big-code">${roomCode}</div>
+        <div class="qr"><img alt="QR code to join" src="${qrSrc}"></div>
+        <div class="link-box" id="linkBox">${link}</div>
+        <div class="guest-count" id="guestCount">👥 ${n} guest${n === 1 ? "" : "s"} connected</div>
+        <div class="modal-actions">
+          <button class="btn primary" id="mCopy">Copy Link</button>
+          <button class="btn ghost" id="mStop">End Party</button>
+          <button class="btn ghost" id="mClose">Close</button>
+        </div>
+      `);
       document.getElementById("mClose").onclick = closeModal;
       document.getElementById("mCopy").onclick = async () => {
         try { await navigator.clipboard.writeText(link); toast("Link copied ✅"); }
@@ -5570,21 +4783,20 @@
 
     function showJoinPanel(prefill) {
       openModal(`
-    <h2>🔗 Join a Party</h2>
-    <p>Enter the 4-character code from the host's screen.</p>
-    <input class="code-input" id="mCode" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" value="${prefill || ""}">
-    <input class="name-input" id="mName" placeholder="Your name" maxlength="12" autocomplete="off" style="margin-top:4px">
-    <p id="mStatus" style="font-size:.82rem;min-height:1.2em"></p>
-    <div class="modal-actions">
-      <button class="btn primary" id="mGo">Join</button>
-      <button class="btn ghost" id="mBack">Back</button>
-    </div>
-  `);
+        <h2>🔗 Join a Party</h2>
+        <p>Enter the 4-character code from the host's screen.</p>
+        <input class="code-input" id="mCode" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" value="${prefill || ""}">
+        <input class="name-input" id="mName" placeholder="Your name" maxlength="12" autocomplete="off" style="margin-top:4px">
+        <p id="mStatus" style="font-size:.82rem;min-height:1.2em"></p>
+        <div class="modal-actions">
+          <button class="btn primary" id="mGo">Join</button>
+          <button class="btn ghost" id="mBack">Back</button>
+        </div>
+      `);
       const codeInput = document.getElementById("mCode");
       const nameInputEl = document.getElementById("mName");
       const statusEl = document.getElementById("mStatus");
 
-      // Prefill name from a previous join, if any
       try {
         const saved = localStorage.getItem(GUEST_NAME_KEY) || "";
         if (saved) nameInputEl.value = saved;
@@ -5602,7 +4814,6 @@
         joinParty(code, name, statusEl);
       };
 
-      // Focus the first field that still needs filling
       if (codeInput.value.length !== 4) codeInput.focus();
       else nameInputEl.focus();
     }
@@ -5643,8 +4854,6 @@
           updateRolePill();
           refreshHostPanelCount();
           tone(700, 0.07);
-
-          // Big Room Warning
           if (guestConns.filter(c => c.open).length === 12) {
             toast("⚠️ 12+ guests connected. Keep this tab in the foreground.");
           }
@@ -5655,7 +4864,6 @@
 
           if (data.type === "join") {
             const cid = data.clientId || "";
-            // Dedup by clientId — replace any existing entry for the same client
             if (cid) {
               const existing = state.guests.find(g => g.clientId === cid);
               if (existing) {
@@ -5663,7 +4871,7 @@
                 existing.name = makeUniqueGuestName(data.name);
                 existing.voted = false;
                 existing.vote = null;
-                existing.guess = null; // Reset guess on reconnect
+                existing.guess = null;
                 existing.guessAwarded = false;
                 conn.on("close", () => dropGuest(conn));
                 conn.on("error", () => dropGuest(conn));
@@ -5682,8 +4890,8 @@
               score: 5,
               voted: false,
               vote: null,
-              guess: null,       // Initialize guess
-              guessAwarded: false, // Initialize awarded status
+              guess: null,
+              guessAwarded: false,
               conn
             });
             toast(name + " joined 👋");
@@ -5708,12 +4916,11 @@
               }
             }
 
-            // Handle Trivia Guesses
             if (data.action === "guess") {
               const g = state.guests.find(x => x.conn === conn);
               if (g) {
                 g.guess = data.value;
-                g.guessTime = data.timeTaken || 0; // <-- Save the time
+                g.guessTime = data.timeTaken || 0;
                 renderTriviaFeed();
                 broadcastState();
               }
@@ -5794,6 +5001,7 @@
     }
 
     function stopParty() {
+      stopTimer();
       try { guestConns.forEach(c => c.close()); } catch (e) { }
       try { if (peer) peer.destroy(); } catch (e) { }
       guestConns = [];
@@ -5807,6 +5015,7 @@
     }
 
     function leaveParty() {
+      stopTimer();
       try { if (hostConn) hostConn.close(); } catch (e) { }
       try { if (peer) peer.destroy(); } catch (e) { }
       hostConn = null;
@@ -5815,18 +5024,19 @@
       role = "solo";
       roomCode = "";
       remoteRemaining = null;
-      myVoted = false;                // NEW
-      myGuess = null;                 // NEW
-      cardStartTime = 0;              // optional hardening
-      lastSeenDrawn = -1;             // optional hardening
-      lastSeenCardKey = "";           // optional hardening
+      myVoted = false;
+      myGuess = null;
+      cardStartTime = 0;
+      lastSeenDrawn = -1;
+      lastSeenCardKey = "";
       buildQueue();
       applyRoleUI();
       showWelcome();
       if (location.search) history.replaceState(null, "", location.pathname);
     }
+
     /* =========================================================
-       14. SETTINGS
+       17. SETTINGS
        ========================================================= */
 
     function saveSettings() {
@@ -5846,7 +5056,6 @@
       if (role === "guest") return;
       partyName = nameInput.value;
       saveSettings();
-      // Rebuild queue so personalized prompts re-render with the new name
       buildQueue();
       if (state.current) render(state.current, { animate: false, revealed: revealed, hintRevealed: hintRevealed });
       broadcastState();
@@ -5867,7 +5076,207 @@
     partyBtn.addEventListener("click", showPartyMenu);
 
     /* =========================================================
-       15. EVENTS
+       18. WELCOME / FILTER UI
+       ========================================================= */
+
+    function showWelcome() {
+      stopTimer();
+      cardEl.style.setProperty("--accent", "#FF7A5C");
+      tagEl.textContent = "Ready";
+      questionEl.textContent = "Tap Next Card to draw your first prompt.";
+      questionEl.classList.add("intro");
+      hintText.hidden = true;
+      revealBlock.hidden = true;
+      hintRevealRow.hidden = true;
+      choices.hidden = true;
+      scoringChoices.hidden = true;
+      voteStatus.hidden = true;
+      triviaActions.hidden = true;
+      triviaFeed.hidden = true;
+      updateStats();
+    }
+
+    function updateFilterUI() {
+      // Chips
+      [...chipsEl.children].forEach(c => {
+        c.setAttribute("aria-pressed", String(c.dataset.key === state.filter));
+      });
+      // Deck sheet options
+      [...deckSheetList.querySelectorAll(".deck-option")].forEach(o => {
+        o.setAttribute("aria-checked", String(o.dataset.key === state.filter));
+      });
+      // Game select label
+      const f = FILTERS.find(x => x.key === state.filter);
+      if (f) {
+        gameSelectEmoji.textContent = f.label.split(" ")[0];
+        gameSelectLabel.textContent = f.short;
+      }
+    }
+
+    function buildChips() {
+      chipsEl.innerHTML = "";
+      const convFilters = FILTERS.filter(f =>
+        ["banter", "realtalk", "doam", "charades", "songassoc", "trivia", "hottakes"].includes(f.key)
+      );
+      FILTERS.forEach(f => {
+        const btn = document.createElement("button");
+        btn.className = "chip";
+        btn.dataset.key = f.key;
+        btn.textContent = f.label;
+        btn.setAttribute("aria-pressed", "false");
+        btn.addEventListener("click", () => setFilter(f.key));
+        chipsEl.appendChild(btn);
+      });
+
+      // Deck sheet
+      deckSheetList.innerHTML = "";
+      FILTERS.forEach(f => {
+        const btn = document.createElement("button");
+        btn.className = "deck-option";
+        btn.dataset.key = f.key;
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", "false");
+        const deck = DECKS[f.key];
+        const count = deckCount(f.key);
+        btn.innerHTML = `
+          <span class="deck-option-emoji">${f.label.split(" ")[0]}</span>
+          <span class="deck-option-body">
+            <span class="deck-option-label">${f.short}</span>
+            <span class="deck-option-count">${count} card${count === 1 ? "" : "s"}</span>
+          </span>
+          <span class="deck-option-check">✓</span>
+        `;
+        btn.addEventListener("click", () => {
+          setFilter(f.key);
+          closeDeckSheet();
+        });
+        deckSheetList.appendChild(btn);
+      });
+    }
+
+    /* =========================================================
+       19. DECK SHEET
+       ========================================================= */
+
+    let deckSheetOpen = false;
+
+    function openDeckSheet() {
+      deckSheet.classList.add("open");
+      deckSheet.setAttribute("aria-hidden", "false");
+      deckSheetOpen = true;
+      gameSelect.setAttribute("aria-expanded", "true");
+    }
+
+    function closeDeckSheet() {
+      deckSheet.classList.remove("open");
+      deckSheet.setAttribute("aria-hidden", "true");
+      deckSheetOpen = false;
+      gameSelect.setAttribute("aria-expanded", "false");
+    }
+
+    gameSelect.addEventListener("click", openDeckSheet);
+    deckSheetClose.addEventListener("click", closeDeckSheet);
+    deckSheetBackdrop.addEventListener("click", closeDeckSheet);
+
+    /* =========================================================
+       20. FOCUS TRAP
+       ========================================================= */
+
+    let trapEl = null;
+    let prevFocus = null;
+
+    function openTrap(el) {
+      prevFocus = document.activeElement;
+      trapEl = el;
+      el.focus();
+    }
+    function closeTrap() {
+      trapEl = null;
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+    }
+
+    /* =========================================================
+       21. INTRO
+       ========================================================= */
+
+    const INTRO_STEPS = [
+      {
+        emoji: "🎈",
+        title: "Welcome to The Hangout",
+        body: "Ten decks of prompts, party games, and conversation starters. Banter, Real Talk, Charades, Song Association, Trivia, and more.",
+        tip: "<b>Tip:</b> Tap <b>🎉 Party</b> to host a room and sync cards across everyone's phones."
+      },
+      {
+        emoji: "🎲",
+        title: "Pick a deck",
+        body: "Use the chips (or the deck picker on mobile) to switch between games. Each deck has its own vibe — from gentle banter to spicy confessions.",
+        tip: "<b>Tip:</b> The ⚙️ settings let you add a name to personalise prompts."
+      },
+      {
+        emoji: "⏱️",
+        title: "Timed challenges",
+        body: "Charades (60s), Song Association (30s), and Trivia (20s) run on a countdown. Beat the clock for maximum points.",
+        tip: "<b>Tip:</b> Trivia scores by speed — under 5s = 3 points, under 10s = 2 points, otherwise 1 point."
+      },
+      {
+        emoji: "🏆",
+        title: "Score & podium",
+        body: "Hosts can award points, track standings, and crown a winner at the end. Guests see the same leaderboard in real time.",
+        tip: "<b>Tip:</b> Tap 🏆 Scores during a game to see the current standings."
+      },
+      {
+        emoji: "🎉",
+        title: "Party mode",
+        body: "Host a room and share the code (or QR). Everyone sees the same card, the same timer, and the same score, in sync.",
+        tip: "<b>Tip:</b> Open the shared link directly to auto-join."
+      }
+    ];
+
+    let introIdx = 0;
+
+    function openIntro(idx) {
+      introIdx = idx || 0;
+      renderIntro();
+      introOverlay.hidden = false;
+      openTrap(introCard);
+    }
+
+    function renderIntro() {
+      const s = INTRO_STEPS[introIdx];
+      introEmoji.textContent = s.emoji;
+      introTitle.textContent = s.title;
+      introBody.textContent = s.body;
+      introTip.innerHTML = s.tip;
+      introTip.hidden = !s.tip;
+      introBack.hidden = introIdx === 0;
+      introNext.textContent = introIdx === INTRO_STEPS.length - 1 ? "Let's go 🎉" : "Next →";
+
+      introDots.innerHTML = "";
+      INTRO_STEPS.forEach((_, i) => {
+        const dot = document.createElement("button");
+        dot.className = "intro-dot" + (i === introIdx ? " active" : "");
+        dot.setAttribute("aria-label", `Step ${i + 1}`);
+        dot.addEventListener("click", () => { introIdx = i; renderIntro(); });
+        introDots.appendChild(dot);
+      });
+    }
+
+    function closeIntro() {
+      introOverlay.hidden = true;
+      try { localStorage.setItem(INTRO_KEY, "1"); } catch (e) { }
+      closeTrap();
+    }
+
+    introNext.addEventListener("click", () => {
+      if (introIdx < INTRO_STEPS.length - 1) { introIdx++; renderIntro(); }
+      else closeIntro();
+    });
+    introBack.addEventListener("click", () => {
+      if (introIdx > 0) { introIdx--; renderIntro(); }
+    });
+
+    /* =========================================================
+       22. EVENTS
        ========================================================= */
 
     nextBtn.addEventListener("click", drawCard);
@@ -5885,6 +5294,7 @@
     guessInput.addEventListener("keypress", (e) => {
       if (e.key === "Enter") submitGuess();
     });
+
     document.addEventListener("keydown", (e) => {
       if (!introOverlay.hidden) {
         if (e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); introNext.click(); }
@@ -5900,10 +5310,7 @@
       }
 
       if (deckSheetOpen) {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          closeDeckSheet();
-        }
+        if (e.key === "Escape") { e.preventDefault(); closeDeckSheet(); }
         return;
       }
 
@@ -5946,7 +5353,6 @@
 
     overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
 
-    // Host refresh warning
     window.addEventListener("beforeunload", (e) => {
       if (role === "host" && guestConns.some(c => c.open)) {
         e.preventDefault();
@@ -5956,7 +5362,14 @@
     });
 
     /* =========================================================
-       16. BOOT
+       23. HELP / INTRO WIRING
+       ========================================================= */
+
+    helpBtn.addEventListener("click", () => openIntro(0));
+    helpLink.addEventListener("click", () => openIntro(0));
+
+    /* =========================================================
+       24. BOOT
        ========================================================= */
 
     loadTheme();
@@ -5985,8 +5398,9 @@
       try { seen = localStorage.getItem(INTRO_KEY) === "1"; } catch (e) { }
       if (!seen && !joining) setTimeout(() => openIntro(0), 450);
     })();
-  </script>
 
+  </script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- GoatCounter Analytics -->
   <script data-goatcounter="https://party-games.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
