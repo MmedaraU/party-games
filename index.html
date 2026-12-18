@@ -4065,37 +4065,82 @@
       questionEl.textContent = item.text;
       questionEl.classList.remove("intro");
 
-      // Hint / reveal
-      hintText.hidden = true;
-      hintText.textContent = "";
-      revealBlock.hidden = true;
-      revealBlock.innerHTML = "";
+      if (hasHint && hv) {
+        hintText.textContent = "💡 " + item.hint;
+        hintText.hidden = false;
+      } else {
+        hintText.hidden = true;
+        hintText.textContent = "";
+      }
 
-      if (item.kind === "trivia") {
-        // Show hint button
-        hintRevealRow.hidden = false;
+      if (hasHint && !hv && !isScoring && canReveal) {
         hintBtn.hidden = false;
-        skipCardBtn.hidden = true;
-        revealBtn.hidden = false;
+        hintBtn.disabled = false;
+      } else {
+        hintBtn.hidden = true;
+      }
+
+      if (hasAnswer && !isScoring && canReveal) {
+        revealBtn.hidden = rv;
+        revealBtn.textContent = "👁️ Reveal Answer";
+      } else if (!isScoring) {
+        revealBtn.hidden = true;
+      }
+
+      const skipVisible = isScoring && canReveal && state.votePhase === "voting";
+      skipCardBtn.hidden = !skipVisible;
+
+      const rowVisible =
+        (hasHint && !hv && !isScoring && canReveal) ||
+        (hasAnswer && !rv && !isScoring && canReveal) ||
+        (isScoring && canReveal);
+      hintRevealRow.hidden = !rowVisible;
+
+      // ===== CHANGED: reveal block now shows the viewer's own guess =====
+      if (hasAnswer && rv && !isScoring) {
+        let selfFeedback = "";
+        const guessToCheck = role === "guest" ? myGuess : state.voters[0].guess;
+        if (guessToCheck) {
+          const correct = isCorrectGuess(guessToCheck, item.answer);
+          selfFeedback = `<div class="reveal-group" style="background:${correct ? '#ECFDF5' : '#FEF2F2'};border-color:${correct ? '#86EFAC' : '#FECACA'};">
+        <div class="reveal-label" style="color:${correct ? '#166534' : '#991B1B'};">Your guess</div>
+        <div class="reveal-list" style="color:${correct ? '#166534' : '#991B1B'};">${guessToCheck} ${correct ? '✅' : '❌'}</div>
+      </div>`;
+        }
+        revealBlock.hidden = false;
+        revealBlock.innerHTML = `${selfFeedback}<div class="reveal-group">
+      <div class="reveal-label">Answer</div>
+      <div class="reveal-list">${item.answer}</div>
+    </div>`;
+      } else if (!isScoring) {
+        revealBlock.hidden = true;
+        revealBlock.innerHTML = "";
+      }
+      // ===== end changed block =====
+
+      if (isScoring) {
         choices.hidden = true;
+        scoringChoices.hidden = false;
+        revealBtn.hidden = !canReveal;
+        revealBtn.textContent = "👁️ Reveal Answers";
+        updateRevealState();
+        leaderBtn.hidden = false;
+        const votedYet = role === "guest" ? myVoted : state.voters[0].voted;
+        haveBtn.disabled = votedYet;
+        haventBtn.disabled = votedYet;
+        renderVoteStatus();
+      } else {
+        const isPerformance = item.deck === "doam" || item.kind === "charade";
+        choices.hidden = !isPerformance;
         scoringChoices.hidden = true;
+        skipCardBtn.hidden = true;
+        leaderBtn.hidden = true;
+        voteStatus.hidden = true;
+      }
 
-        if (opts.hintRevealed && item.hint) {
-          hintText.hidden = false;
-          hintText.textContent = "💡 " + item.hint;
-        }
-        if (opts.revealed) {
-          revealBlock.hidden = false;
-          revealBlock.innerHTML = `
-            <div class="reveal-group">
-              <div class="reveal-label">Answer</div>
-              <div class="reveal-list">${escapeHtml(item.answer || "—")}</div>
-            </div>`;
-          hintBtn.hidden = true;
-          revealBtn.hidden = true;
-        }
-
-        // Trivia actions (guest) vs feed (host)
+      // ===== Trivia block: guest = guess input, host = live feed, solo = no input =====
+      const isTrivia = hasAnswer && !isScoring;
+      if (isTrivia) {
         if (role === "guest") {
           triviaActions.hidden = false;
           triviaFeed.hidden = true;
@@ -4105,6 +4150,9 @@
           triviaActions.hidden = true;
           triviaFeed.hidden = false;
           renderTriviaFeed();
+        } else {
+          // solo: no guess input — reveal the answer directly
+          triviaActions.hidden = true;
         }
         voteStatus.hidden = true;
       } else {
@@ -4112,23 +4160,21 @@
         hintRevealRow.hidden = true;
         triviaActions.hidden = true;
         triviaFeed.hidden = true;
-        choices.hidden = true;
-        scoringChoices.hidden = true;
-        voteStatus.hidden = true;
+      }
+      // ===== end block =====
 
-        if (item.deck === "doam") {
-          choices.hidden = false;
-        }
-        if (item.deck === "nhie" || item.deck === "confessions" || item.deck === "hottakes") {
-          scoringChoices.hidden = false;
-          renderVoteStatus();
-        }
-        if (item.deck === "wouldyourather" || item.deck === "whatdoyoudo" || item.deck === "whoinroom") {
-          scoringChoices.hidden = false;
-          renderVoteStatus();
-        }
+      if ((role === "host" || role === "solo") && state.guests.length > 0) {
+        endGameBtn.hidden = false;
+      } else {
+        endGameBtn.hidden = true;
       }
 
+      if (role !== "guest") {
+        controls.style.opacity = state.gameOver ? "0.2" : "1";
+        controls.style.pointerEvents = state.gameOver ? "none" : "auto";
+      }
+
+      if (opts.animate !== false) animateCard();
       updateStats();
     }
 
@@ -4138,9 +4184,26 @@
       }[c]));
     }
 
-    function updateStats() {
-      const total = GRAND_TOTAL;
-      statsEl.textContent = `${state.drawn} card${state.drawn === 1 ? "" : "s"} drawn · ${state.queue.length} left · ${total} total`;
+    function renderVoteStatus() {
+      if (!state.isScoring) { voteStatus.hidden = true; return; }
+      voteStatus.hidden = false;
+
+      if (state.votePhase === "revealed") {
+        voteStatus.innerHTML = `<span class="vote-pill wait">Revealed</span>`;
+        return;
+      }
+
+      if (role === "solo") {
+        voteStatus.innerHTML = `<span class="vote-pill wait">Vote to continue</span>`;
+      } else if (role === "host") {
+        const total = state.guests.length + 1;
+        const voted = state.guests.filter(g => g.voted).length + (state.voters[0].voted ? 1 : 0);
+        voteStatus.innerHTML = `<span class="vote-pill">${voted} of ${total} voted</span>`;
+      } else {
+        voteStatus.innerHTML = myVoted
+          ? `<span class="vote-pill wait">Voted — waiting for the host</span>`
+          : `<span class="vote-pill wait">Vote to continue</span>`;
+      }
     }
 
     /* =========================================================
@@ -4375,9 +4438,11 @@
     }
 
     function showPodium() {
+      // Host AND guest now both see the guest roster (host is not scored)
       const allPlayers = role === "solo"
         ? [state.voters[0]].filter(p => p.id !== "partner")
-        : [state.voters[0], ...state.guests];
+        : [...state.guests];
+
       const sorted = allPlayers.slice().sort((a, b) => b.score - a.score);
 
       const makeSpot = (p, className, emoji) => {
