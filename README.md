@@ -7,7 +7,7 @@
 
 Built as one HTML file with zero build steps, zero backend, and zero accounts. Drop it on any static host, share the link, and play.
 
-> Looking for the couples version? That lives [here](https://github.com/MmedaraU/us-two) with its own README.
+> Looking for the couples version? That lives [here](https://github.com/MmedaraU/couple-games) with its own README.
 
 ---
 
